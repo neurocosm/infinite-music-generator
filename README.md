@@ -1,12 +1,14 @@
 # Endless Music · Concept One
 
-**Browser-based generative ensemble · Manifest v0.3 · Ready for implementation**
+**Browser-based generative ensemble · Manifest v0.3 · Milestone 01 prototype**
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
 **First musical test** — Can you keep playing the same groove with your eyes closed as the band moves from C to G and back?
 
-This repository starts with a design specification. The app, audio assets and tests are still to be built. The values below are starting points for listening tests.
+Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewhere) in this folder. Open http://localhost:8000/ in Chrome and press Play. Click either instrument to mute it. Only drums and bass play in this 72 BPM reference loop. Chord names show the planned harmony.
+
+Open http://localhost:8000/tests/ for an offline audio render. Look for PASS or inspect the developer console for failures. Listen through two loops, checking bars 19 and 31 and the restart. Try ten Play/Stop cycles. The remaining features below are planned. The values below are starting points for listening tests.
 
 ## The instrument
 

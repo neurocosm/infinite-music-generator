@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Endless Music • Pocket</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
+main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
+header,footer{justify-content:space-between}small,header,footer{font:12px monospace;letter-spacing:1.5px;text-transform:uppercase;color:#aed1c9}
+article{margin:22px 0;background:#152128;border:1px solid #344449;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px #0004}
+section{padding:24px;flex-wrap:wrap}#hero{position:relative;isolation:isolate;justify-content:space-between;min-height:220px;background:#101b21}
+svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+h1{font:normal clamp(54px,10vw,94px) Georgia;margin:0;letter-spacing:-3px}
+#bar{font:26px monospace}#beats{display:flex;gap:6px;margin-top:12px}i{background:#536266;height:6px;width:21px;border-radius:4px}i.on{background:#ffc579}
+.row{width:100%;color:#85dfcc}.row:last-child{color:#ffc579}
+button{font:bold 15px system-ui;border:1px solid #50626a;color:inherit;background:#1e3038;border-radius:12px;min-height:46px;width:98px;cursor:pointer}
+button[aria-pressed=true]{opacity:.55;text-decoration:line-through}
+.grid{flex:1;display:grid;grid-template-columns:repeat(16,1fr);gap:4px}
+b{height:38px;background:#24333b;border-radius:4px}b:nth-child(4n+1){background:#34454a}b.hit{background:currentColor}b.soft{background:currentColor;opacity:.5}b.now{outline:2px solid white;outline-offset:1px}
+#play{background:#85dfcc;color:#0a2423}button:disabled{opacity:.45;cursor:default}
+nav{display:flex;gap:10px}label{margin-left:auto;display:flex;align-items:center;gap:8px}input{accent-color:#85dfcc;width:110px;height:44px}
+section+section{border-top:1px solid #334349}
+@media(max-width:540px){section{padding:16px}.grid{gap:2px}.row{gap:8px}button{width:82px}footer,header{font-size:10px}label{margin:auto}nav{width:100%}nav button{flex:1}}
+</style>
+<main>
+<header><strong>∞ &nbsp; Endless Music</strong><span>01 / Pocket</span></header>
+<article>
+<section id="hero">
+<svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
+<div><small id="key">C major</small><h1 id="chord">Cmaj9</h1></div>
+<div><div id="bar">01 / 32</div><div id="beats"><i></i><i></i><i></i><i></i></div></div>
+</section>
+<section>
+<div class="row"><button id="drums" aria-label="Mute drums" aria-pressed="false">Drums</button><div class="grid"></div></div>
+<div class="row"><button id="bass" aria-label="Mute bass" aria-pressed="false">Bass</button><div class="grid"></div></div>
+</section>
+<section><nav><button id="play">▶ Play</button><button id="stop" disabled>■ Stop</button></nav>
+<label>Volume <input type="range" value="60" id="volume"></label></section>
+</article>
+<footer><span role="status" id="status">Ready</span><span>72 BPM · 4/4 · Reference</span></footer>
+</main>
+<script type="module">
+import {plan,stepTime} from './score.js'
+import {instrument} from './audio.js'
+const $=id=>document.getElementById(id)
+for(let i=0;i<32;i++){
+ $('waves').innerHTML+='<path fill="none" stroke="#80d8c7" opacity=".22" d="M0 '+(220+i*3)+' Q220 '+(210-i*4)+' 350 '+(100+i*4)+' T700 '+(45+i*6)+'"/>'
+}
+const tracks=['drums','bass']
+const grids=[...document.querySelectorAll('.grid')]
+grids.forEach(g=>g.innerHTML='<b></b>'.repeat(16))
+let last=-2
+function draw(n){
+ if(last===n)return
+ last=n
+ const bar=Math.floor(Math.max(n,0)/16)%32, data=plan(bar)
+ $('bar').textContent=String(bar+1).padStart(2,'0')+' / 32'
+ $('chord').textContent=data.chord
+ $('key').textContent=data.key
+ document.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('on',n>=0&&Math.floor(n/4)%4===i))
+ grids.forEach((g,j)=>[...g.children].forEach((cell,k)=>{
+   const hits=data.events.filter(e=>e.part===tracks[j]&&e.step===k)
+   cell.className=(hits.some(e=>e.voice!=='brush')?'hit':hits.length?'soft':'')+(k===n%16?' now':'')
+ }))
+}
+draw(-1)
+let ctx,session
+function mix(){
+ if(!session?.bus)return
+ const now=ctx.currentTime
+ for(const id of tracks)session.bus[id].gain.setTargetAtTime($(id).ariaPressed==='true'?0:.64,now,.006)
+ session.master.gain.setTargetAtTime(($('volume').value/100)**2,now,.006)
+}
+for(const id of tracks)$(id).onclick=()=>{
+ $(id).ariaPressed=String($(id).ariaPressed!=='true')
+ mix()
+}
+$('volume').oninput=mix
+function stop(message='Stopped'){
+ const old=session
+ session=null
+ clearInterval(old?.timer)
+ cancelAnimationFrame(old?.frame)
+ if(old?.master){
+  const t=ctx.currentTime
+  old.master.gain.cancelAndHoldAtTime(t)
+  old.master.gain.linearRampToValueAtTime(0,t+.04)
+  for(const node of old.active)node.stop(t+.041)
+  setTimeout(()=>old.master.disconnect(),60)
+ }
+ draw(-1)
+ $('status').textContent=message
+ $('play').disabled=false
+ $('stop').disabled=true
+}
+$('stop').onclick=()=>stop()
+$('play').onclick=async()=>{
+ if(session)return
+ const s=session={active:new Set()}
+ $('play').disabled=true
+ $('stop').disabled=false
+ $('status').textContent='Starting'
+ try{
+  ctx??=new AudioContext()
+  await ctx.resume()
+  if(session!==s)return
+  s.master=ctx.createGain()
+  s.master.gain.value=0
+  s.master.connect(ctx.destination)
+  s.bus={}
+  for(const id of tracks){
+   s.bus[id]=ctx.createGain()
+   s.bus[id].connect(s.master)
+  }
+  mix()
+  const sound=instrument(ctx,s.bus,s.active)
+  const origin=ctx.currentTime+.1, dt=stepTime(72)
+  let next=0
+  function queue(){
+   if(session!==s)return
+   const now=ctx.currentTime
+   if(ctx.state!=='running')return stop('Interrupted · Play to restart')
+   while(origin+next*dt<=now+.1){
+    const t=origin+next*dt
+    if(t>=now){
+     for(const e of plan(Math.floor(next/16)).events)if(e.step===next%16)sound(e,t,dt)
+    }else console.warn('Missed step',next)
+    next++
+   }
+  }
+  function paint(){
+   if(session!==s)return
+   draw(Math.floor((ctx.currentTime-origin)/dt))
+   s.frame=requestAnimationFrame(paint)
+  }
+  $('status').textContent='Playing'
+  s.timer=setInterval(queue,25)
+  queue()
+  paint()
+ }catch(err){console.error(err);if(session===s)stop('Audio failed · Retry Play')}
+}
+</script></html>
