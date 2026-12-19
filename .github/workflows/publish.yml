@@ -1,0 +1,40 @@
+name: Publish Pocket
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  baseline:
+    if: github.sha == github.event.after && github.event.before == '3e5dc95ff5917a0908f29883a1c863a0e29e32c3'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Tag tested Flow baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.3.1 -f sha=3e5dc95ff5917a0908f29883a1c863a0e29e32c3
+  pages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - run: mkdir public && cp index.html score.js audio.js public/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
