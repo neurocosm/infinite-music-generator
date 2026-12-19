@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • Pocket • Guitar</title>
+<title>Endless Music • Pocket • Flow</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -80,16 +80,22 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 #guitarLevel,#panel.strings input{accent-color:#f6a4b5}
  #panel.strings output{color:#f6a4b5}
  @media(max-width:560px){#tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}}
- </style>
+ #desk{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#desk label{font-size:13px}
+#desk em{font-size:11px}
+#ending{color:#ffc579;text-transform:none;letter-spacing:0}
+#Continuity{accent-color:#ffc579}
+@media(max-width:745px){#desk{grid-template-columns:repeat(2,minmax(0,1fr))}#desk header{flex-wrap:wrap}#desk label:last-child{grid-column:1/-1}}
+</style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>03 / Electric guitar</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span>03.1 / Flow</span></header>
 <article>
 <section id="hero">
 <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
 <div><small id="key">C major</small><h1 id="chord">Cmaj9</h1></div>
 <div><div id="bar">01 / 32</div><div id="beats"><i></i><i></i><i></i><i></i></div></div>
 </section>
-<section id="desk"><header><strong>Conductor</strong><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
+<section id="desk"><header><strong>Conductor</strong><span id="ending"></span><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
 <section>
 <div class="row"><button id="drums" aria-label="Mute drums" aria-pressed="false">Drums</button><div class="grid"></div></div>
 <div class="row" style="color:#f2a68a"><button id="congas" aria-label="Mute congas" aria-pressed="false">Congas</button><div class="grid"></div></div>
@@ -114,7 +120,7 @@ for(let i=0;i<32;i++){
  $('waves').innerHTML+='<path fill="none" stroke="#80d8c7" opacity=".22" d="M0 '+(220+i*3)+' Q220 '+(210-i*4)+' 350 '+(100+i*4)+' T700 '+(45+i*6)+'"/>'
 }
 const target={...neutral}
-const legends={Tempo:'48 – 120 BPM',Mood:'Intimate – Expansive',Energy:'Restrained – Active',Interaction:'Independent – Responsive'}
+const legends={Tempo:'48 – 120 BPM',Mood:'Intimate – Expansive',Energy:'Restrained – Active',Interaction:'Independent – Responsive',Continuity:'Spacious – Flowing'}
 for(const name in target){
  const tempo=name==='Tempo'
  $('desk').insertAdjacentHTML('beforeend','<label>'+name+'<output id="'+name+'Out">'+target[name]+'</output><input type="range" min="'+(tempo?48:0)+'" max="'+(tempo?120:100)+'" id="'+name+'" value="'+target[name]+'"><em>'+legends[name]+'</em></label>')
@@ -168,7 +174,7 @@ $('jazz').onclick=()=>{
  change()
 }
 function editor(){
- for(const name of ['Mood','Energy','Interaction'])$(name).disabled=$('mode').value==='Original'
+ for(const name of ['Mood','Energy','Interaction','Continuity'])$(name).disabled=$('mode').value==='Original'
  $('panel').classList.toggle('piano',selected==='keys'||selected==='guitar')
  $('panel').classList.toggle('strings',selected==='guitar')
  $('phrase').hidden=selected!=='bass'||$('mode').value==='Original'
@@ -207,6 +213,7 @@ function draw(n){
  const index=Math.floor(Math.max(n,0)/16),bar=index%32
  const data=session?.bars.get(index)??arrange(index)
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
+ $('ending').textContent=data.mode==='Original'?'Reference':'Beat 4 · '+data.ending
  const current=data.controls
  const pending=Object.keys(target).some(k=>target[k]!==current[k]&&(data.mode!=='Original'||k==='Tempo'))
  $('live').textContent=current.Tempo+' BPM'+(pending?(current.Tempo!==target.Tempo&&((bar>=16&&bar<20)||bar>=28)?' · bridge hold':' · adjusting'):'')

@@ -1,6 +1,6 @@
 # Endless Music · Concept One
 
-**Browser-based generative ensemble · Manifest v0.3 · Milestone 03 · Electric guitar**
+**Browser-based generative ensemble · Manifest v0.3 · Milestone 03.1 · Flow**
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
@@ -9,6 +9,19 @@ Imagine a late set in a small lounge. The drummer and bassist settle into a two-
 Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewhere) in this folder. Open http://localhost:8000/ in Chrome and press Play. Click a track to mute it. Layered starts the electric piano immediately over drums, bass and congas at 72 BPM. Original recalls the first drums and bass prototype.
 
 Open http://localhost:8000/tests/ for an offline audio render. Look for PASS or inspect the developer console for failures. Listen through two loops, checking bars 19 and 31 and the restart. Try ten Play/Stop cycles. The remaining features below are planned. The values below are starting points for listening tests.
+
+## Pocket 03.1 · Continuity
+
+Use Layered mode. The fifth Conductor slider controls how often individual players leave beat four open. At 75 the band plays through bars 2 and 4. In bar 6 the bass releases while the hi-hat carries the pulse. Watch the Beat 4 indicator for upcoming rests in the current measure.
+
+| Continuity | Shared beat-four break |
+| --- | --- |
+| 0–29 | Every 8 bars |
+| 30–64 | Every 16 bars |
+| 65–89 | Every 32 bars |
+| 90–100 | None |
+
+Between boundaries, independent rests thin out as the slider rises. At 100 the parts play their full patterns with no added rests. The arrangement can still contain natural gaps. Delay and reverb decay through breaks. No beat is removed from the clock. Changes move up to 20 points per bar. Original mode retains the early two-instrument reference with its even-bar rest. Run `node tests/flow.mjs` for coverage.
 
 ## Pocket 03 · Clean electric guitar
 
@@ -22,7 +35,7 @@ Run `node tests/guitar.mjs` for pitch, note scheduling and rhythm preservation. 
 
 ## Pocket 02.5 · Conductor
 
-Start in Layered mode. The four controls above the mixer act on copies of the individual player settings. Reset globals restores 72 BPM and three centered sliders. Track levels, mutes and edits stay intact. Original mode follows Tempo only.
+Start in Layered mode. The five controls above the mixer act on copies of the individual player settings. Reset globals restores 72 BPM and three centered sliders plus Continuity at 75. Track levels, mutes and edits stay intact. Original mode follows Tempo only.
 
 - Tempo ranges from 48 to 120 BPM. While playing the shared clock changes by up to 4 BPM per bar. Bars 17–20 and 29–32 hold the current tempo through each modulation. The number by the slider is the target. The header shows the current tempo.
 - Mood changes keyboard spacing, sustain, brightness and ambience along with bass length.
@@ -165,7 +178,7 @@ Use 16 steps per bar, numbered 0 through 15. Each step lasts 60 / barBPM / 4 sec
 | Brush | Steps 0, 4, 8, 12 plus optional 2, 6, 10, 14 | Steps 0, 4, 8 plus optional 2, 6, 10 |
 | Optional reply | Bass third at 7 for 2 steps or soft snare at 9 | None |
 
-Leave beat four of B empty in drums and bass. End envelopes inside the indicated gates. Start with normalized velocities of 0.72 for kick, 0.65 for bass, 0.28 for sweeps, 0.18 for offbeats and 0.24 for replies. Add 0.12r to brush backbeats. Tune by ear.
+In Original mode only, leave beat four of B empty in drums and bass. End envelopes inside the indicated gates. Start with normalized velocities of 0.72 for kick, 0.65 for bass, 0.28 for sweeps, 0.18 for offbeats and 0.24 for replies. Add 0.12r to brush backbeats. Tune by ear.
 
 ### Harmony and register
 

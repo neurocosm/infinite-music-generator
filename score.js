@@ -5,7 +5,7 @@ const chords=[...C,...C,'Am9','D9','Gmaj9','Gmaj9',...vamp('Gmaj9','Em9'),'Dm9',
 const roots={Cmaj9:36,Am9:33,D9:38,Gmaj9:31,Em9:40,Dm9:38,G13:31}
 
 // Zero-based bar and sixteenth indices. Gates end before the next attack.
-export function plan(index){
+export function plan(index,reference=true){
  const i=index%32, chord=chords[i], root=roots[chord], B=i%2
  const key=i<16?'C major':i<18?'C → G':i<28?'G major':i<30?'G → C':'C major'
  const events=[]
@@ -18,14 +18,14 @@ export function plan(index){
  for(const k of [0,10])drum('kick',k,.72)
  for(const k of B?[0,4,6,8]:[0,4,6,8,12])drum('brush',k,k===6?.18:k%8?.322:.28)
  note(0,root,6)
- note(10,root+7,B?2:6)
+ note(10,root+7,reference&&B?2:6)
  if(i===20||i===24)note(7,root+(chord.includes('maj')?4:3),2,.24)
  return {chord,key,events:events.sort((a,b)=>a.step-b.step)}
 }
 
 export const defaults={Density:50,Swing:18,Humanization:38,Dynamics:55,Variation:42}
 export function layered(index,controls=defaults){
- const data=plan(index)
+ const data=plan(index,false)
  const {Density:d,Swing:s,Humanization:h,Dynamics:a,Variation:v}=controls
  const events=data.events.filter(e=>e.part==='bass')
  // Independent, repeatable draws keep the other players stable when one changes.
@@ -34,7 +34,7 @@ export function layered(index,controls=defaults){
   x=Math.imul(x^(x>>>16),0x45d9f3b)
   return ((x^(x>>>16))>>>0)/4294967296
  }
- const limit=index%2?12:16
+ const limit=16
  function hit(voice,k,level,length,accent=0){
   if(k>=limit)return
   const id=100*['kick','snare','hat','ride','shaker','sweep','rim','tom'].indexOf(voice)+k*3
@@ -135,7 +135,7 @@ export function perform(index,parts){
   add(8,3,70)
   add(2,alternate?1:2,85)
   add(6,alternate?4:1,95)
-  if(index%2===0){
+  {
    add(12,alternate?7:3,60)
    add(14,alternate?5:1,40)
    if(excursion||energy>=90){
@@ -149,7 +149,7 @@ export function perform(index,parts){
  for(let i=0;i<notes.length;i++){
   const note=notes[i]
   // Leave space for the maximum early/late humanization on adjacent notes.
-  const boundary=notes[i+1]?.step??(index%2?12:16)
+  const boundary=notes[i+1]?.step??16
   note.durationSteps=Math.min(note.durationSteps,boundary-note.step-(notes[i+1] ? .12 : note.step===15 ? .06 : 0))
  }
  for(const note of notes){
@@ -215,7 +215,7 @@ export function ensemble(index,parts,interaction=50){
  return bar
 }
 
-export const neutral={Tempo:72,Mood:50,Energy:50,Interaction:50}
+export const neutral={Tempo:72,Mood:50,Energy:50,Interaction:50,Continuity:75}
 export function advance(index,prev,target){
  if(!prev)return {...target}
  const n=index%32
@@ -245,6 +245,7 @@ export function conduct(index,parts,controls){
  shift('keys','Busyness',e)
  const result=ensemble(index,players,Interaction)
  if(players.guitar)addGuitar(result,index,players.guitar,controls)
+ shapeEnding(result,index,controls.Continuity??75)
  return result
 }
 
@@ -278,4 +279,42 @@ function addGuitar(bar,index,g,{Mood,Energy,Interaction}){
    swell:clamp(g.Swell+(Mood-50)*.8),echo:clamp(g.Echo+(Mood-50)*.65)})
  }
  bar.events.sort((a,b)=>a.step-b.step)
+}
+
+
+// Space is planned after all players have written their lines. The clock never
+// loses a step. At most one core timekeeper rests outside phrase endings.
+function shapeEnding(bar,index,continuity){
+ const n=index+1
+ const space=(100-continuity)/100
+ const shared=n%8===0 && continuity<(n%32===0?90:n%16===0?65:30)
+ function roll(salt){
+  let x=Math.imul(n+salt,0x9e3779b1)
+  x=Math.imul(x^(x>>>16),0x85ebca6b)
+  return ((x^(x>>>13))>>>0)/4294967296
+ }
+ const rests=new Set()
+ if(shared){
+  for(const part of ['drums','bass','congas','keys','guitar'])rests.add(part)
+ }else{
+  // A shortened bass note still leaves the hats marking beat four.
+  if(roll(11)<space*.68)rests.add('bass')
+  else if(roll(21)<space*.72)rests.add('snare')
+  if(roll(37)<space*.55)rests.add('congas')
+  if(roll(61)<space*.42)rests.add('keys')
+  if(roll(83)<space*.48)rests.add('guitar')
+ }
+ const changed=new Set()
+ bar.events=bar.events.filter(e=>{
+  const id=rests.has(e.part)?e.part:e.voice
+  if(!rests.has(id))return true
+  if(e.step>=12){changed.add(id);return false}
+  const available=12-e.step-(e.offset||0)
+  if(e.durationSteps>available){
+   e.durationSteps=available
+   changed.add(id)
+  }
+  return true
+ })
+ bar.ending=shared?'Phrase break':changed.size?[...changed].join(' + ')+' rest':'Through'
 }

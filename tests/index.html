@@ -17,7 +17,7 @@ for(let i=0;i<32;i++){
  for(const k of [0,10])for(const v of ['kick','bass'])
   check(p.events.some(e=>e.voice===v&&e.step===k),'anchors')
  for(const e of p.events){
-  check((e.offset||0)+e.step+e.durationSteps<=(['guitar','keys'].includes(e.part)?16:i%2?12:16),'rest')
+  check((e.offset||0)+e.step+e.durationSteps<=(p.ending==='Phrase break'?12:16)+1e-8,'rest')
   play(e,(i*16+e.step+(e.offset||0))*dt,dt)
  }
 }

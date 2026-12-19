@@ -4,7 +4,7 @@ import {conduct,advance,ensemble,defaults,bassDefaults,keyDefaults,neutral,stepT
 const parts={drums:defaults,congas:defaults,keys:keyDefaults,bass:bassDefaults}
 const before=JSON.stringify(parts)
 for(let i=0;i<128;i++){
- assert.deepEqual(conduct(i,parts,neutral),ensemble(i,parts))
+ assert.deepEqual(conduct(i,parts,{...neutral,Continuity:100}).events,ensemble(i,parts).events)
  for(const Mood of [0,100])for(const Energy of [0,100])for(const Interaction of [0,100]){
   const p=conduct(i,parts,{Mood,Energy,Interaction})
   for(const k of [0,10])for(const v of ['kick','bass'])

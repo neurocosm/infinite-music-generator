@@ -22,12 +22,12 @@ for(let j=-1;j<32;j++){
  const controls=j<0?defaults:Object.fromEntries(Object.keys(defaults).map((key,i)=>[key,(j>>i&1)*100]))
  for(let i=0;i<120;i++){
   const p=layered(i,controls)
-  assert.deepEqual(bass(p),bass(plan(i)))
+  assert.deepEqual(bass(p),bass(plan(i,false)))
   assert.deepEqual(p,layered(i,controls))
   for(const k of [0,10])assert(p.events.some(e=>e.voice==='kick'&&e.step===k&&e.offset===0))
   for(const e of p.events){
    const start=e.step+(e.offset||0)
-   assert(start+e.durationSteps<=(i%2?12:16)+1e-9)
+   assert(start+e.durationSteps<=16+1e-9)
    assert(e.velocity>0&&e.velocity<=1)
    if(e.voice==='tom')assert.equal(i%8,7)
    voices.add(e.voice)
@@ -68,7 +68,7 @@ for(let i=0;i<120;i++){
     const start=e.step+(e.offset||0)
     assert(start>=end)
     end=start+e.durationSteps
-    assert(end<=(i%2?12:16))
+    assert(end<=16)
     assert(e.durationSteps*dt-.083>.012)
     play(e,1+(i*16+start)*dt,dt)
    }
@@ -92,7 +92,7 @@ for(let i=0;i<128;i++){
    const start=e.step+(e.offset||0)
    assert(start>=end)
    end=start+e.durationSteps
-   assert(end<=(i%2?12:16))
+   assert(end<=16)
    if(e.step===15)assert.equal(Math.abs(e.pitch-bass(plan(i+1))[0].pitch),1)
   }
  }
