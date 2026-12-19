@@ -162,3 +162,41 @@ export function perform(index,parts){
  result.events.sort((a,b)=>a.step-b.step)
  return result
 }
+
+export const keyDefaults={Busyness:36,Voicing:40,Brightness:38,Sustain:72,Humanization:28,Variation:35,Reverb:30}
+const voicings={
+ Cmaj9:[52,55,59,62],Am9:[48,52,55,59],D9:[54,57,60,64],
+ Gmaj9:[47,50,54,57],Em9:[55,59,62,66],Dm9:[53,57,60,64],G13:[47,53,57,64]
+}
+export function ensemble(index,parts){
+ const bar=perform(index,parts)
+ const k=parts.keys
+ const draw=n=>((Math.imul(index+1,2654435761)^Math.imul(n,2246822519))>>>0)/4294967296
+ const busy=k.Busyness
+ const steps=[0]
+ if(!bar.excursion){
+  if(busy>=60)steps.push(6)
+  if(busy>=25&&draw(1)<busy/100)steps.push(11)
+  if(busy>=85)steps.push(14)
+ }
+ const base=voicings[bar.chord]
+ for(const [i,step] of steps.entries()){
+  const pitches=base.slice()
+  if(k.Voicing>=35)pitches[1]+=12
+  if(k.Voicing>=70)pitches[3]+=12
+  if(!bar.excursion&&draw(2+i)<k.Variation/100)pitches[0]+=12
+  pitches.sort((a,b)=>a-b)
+  if(bar.excursion)pitches.splice(1,1)
+  const delay=draw(7+i)*.11*k.Humanization/100
+  const room=(steps[i+1]??16)-step-delay-.08
+  const gate=Math.min(room,1.5+k.Sustain*.14)
+  const intensity=(bar.excursion?.68:i===0?1:.81)*(1+(draw(12+i)-.5)*k.Humanization*.003)
+  pitches.forEach((pitch,j)=>{
+   const spread=j*.025*k.Humanization/100
+   bar.events.push({part:'keys',voice:'tine',step,pitch,offset:delay+spread,
+    durationSteps:gate-spread,velocity:.19*intensity,brightness:k.Brightness,reverb:k.Reverb})
+  })
+ }
+ bar.events.sort((a,b)=>a.step-b.step)
+ return bar
+}

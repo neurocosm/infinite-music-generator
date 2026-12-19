@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • Pocket • Bass runs</title>
+<title>Endless Music • Pocket • Electric piano</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -60,9 +60,16 @@ section{padding-block:10px}
 #jazz{width:120px;margin-right:12px;color:#ffc579}
 #hint{display:inline-block;padding:6px 0}
 .strip span{overflow-wrap:anywhere;max-width:100%}
+#tabs{flex-wrap:wrap}
+#keysLevel,#panel.piano input{accent-color:#b8abff}
+#panel.piano output{color:#cabfff}
+#panel.piano{grid-template-columns:repeat(4,minmax(0,1fr))}
+article{overflow:visible}section:last-child{position:sticky;bottom:0;background:#152128;border-radius:0 0 24px 24px;z-index:2}
+#hero{border-radius:24px 24px 0 0;overflow:hidden}
+@media(max-width:640px){#panel.piano{grid-template-columns:repeat(2,minmax(0,1fr))}#editor small{display:none}#tabs{gap:4px}#tabs button{padding:0 7px;font-size:14px}}
 </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>01.8 / Bass</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span>02 / Electric piano</span></header>
 <article>
 <section id="hero">
 <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
@@ -73,18 +80,19 @@ section{padding-block:10px}
 <div class="row"><button id="drums" aria-label="Mute drums" aria-pressed="false">Drums</button><div class="grid"></div></div>
 <div class="row" style="color:#f2a68a"><button id="congas" aria-label="Mute congas" aria-pressed="false">Congas</button><div class="grid"></div></div>
 <div class="row"><button id="bass" aria-label="Mute bass" aria-pressed="false">Bass</button><div class="grid"></div></div>
+<div class="row" style="color:#b8abff"><button id="keys" aria-label="Mute keys" aria-pressed="false">Keys</button><div class="grid"></div></div>
 </section>
 <div id="editor"><small>Shape</small><div id="tabs"></div></div>
 <section id="panel"></section>
 <div id="phrase"><button id="jazz">Mellow jazz</button><span id="hint">Busyness adds notes. Movement sets their range.</span></div>
-<div id="compare"><select aria-label="Drum arrangement" id="mode"><option>Layered</option><option>Original</option></select><span id="cue" role="status"></span><button id="reset">Reset</button></div>
+<div id="compare"><select aria-label="Arrangement" id="mode"><option>Layered</option><option>Original</option></select><span id="cue" role="status"></span><button id="reset">Reset</button></div>
 <section><nav><button id="play">▶ Play</button><button id="stop" disabled>■ Stop</button></nav>
 <label>Volume <input type="range" value="60" id="volume"></label></section>
 </article>
 <footer><span role="status" id="status">Ready</span><span>72 BPM · 4/4 · C–G–C</span></footer>
 </main>
 <script type="module">
-import {plan,stepTime,defaults,layered,perform,bassDefaults} from './score.js'
+import {plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
@@ -93,14 +101,15 @@ for(let i=0;i<32;i++){
 const registry={
  drums:{title:'Drums',level:80,initial:defaults,hint:'Kit'},
  congas:{title:'Congas',level:65,initial:defaults,hint:'● Tumba · <strong>● Quinto</strong>'},
- bass:{title:'Bass',level:80,initial:bassDefaults,hint:'Root + fifth'}
+ bass:{title:'Bass',level:80,initial:bassDefaults,hint:'Root + fifth'},
+ keys:{title:'Keys',level:72,initial:keyDefaults,hint:'Vintage electric piano'}
 }
 const tracks=Object.keys(registry)
 const grids=[...document.querySelectorAll('.grid')]
 grids.forEach(g=>g.innerHTML='<b></b>'.repeat(16))
 let ctx,session,last=-2
 const settings={}
-let selected='bass'
+let selected='keys'
 for(const [id,track] of Object.entries(registry)){
  settings[id]={...track.initial}
  $(id).parentElement.insertAdjacentHTML('afterend','<div class="strip"><span>'+track.hint+'</span><label>Level <input aria-label="'+track.title+' level" type="range" id="'+id+'Level" value="'+track.level+'"><output id="'+id+'Amount">'+track.level+'</output></label></div>')
@@ -123,6 +132,7 @@ $('jazz').onclick=()=>{
  change()
 }
 function editor(){
+ $('panel').classList.toggle('piano',selected==='keys')
  $('phrase').hidden=selected!=='bass'||$('mode').value==='Original'
  for(const id of tracks)$(id+'Tab').setAttribute('aria-pressed',String(selected===id))
  $('panel').replaceChildren()
@@ -150,17 +160,19 @@ $('reset').onclick=()=>{
 }
 function arrange(index){
  const mode=$('mode').value
- return {...(mode==='Original'?plan(index):perform(index,settings)),mode,signature:JSON.stringify(settings)}
+ return {...(mode==='Original'?plan(index):ensemble(index,settings)),mode,signature:JSON.stringify(settings)}
 }
 function draw(n){
  if(last===n)return
  last=n
  const index=Math.floor(Math.max(n,0)/16),bar=index%32
  const data=session?.bars.get(index)??arrange(index)
- if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' drums'
+ if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
  $('hint').textContent=data.excursion?'Bass excursion · '+data.excursion+'%':'Busyness adds notes. Movement sets their range.'
  $('bass').parentElement.nextElementSibling.firstElementChild.textContent=data.events.filter(e=>e.part==='bass').map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]+(Math.floor(e.pitch/12)-1)).join(' · ')
  kitView.style.display=data.mode==='Original'?'none':'grid'
+ $('keys').disabled=$('keysLevel').disabled=data.mode==='Original'
+ $('keys').parentElement.nextElementSibling.firstElementChild.textContent=data.mode==='Original'?'Resting':data.excursion?'Holding for bass':'Vintage · '+data.chord
  $('congas').disabled=$('congasLevel').disabled=data.mode==='Original'
  groups.forEach((voices,j)=>{
   const cells=kitView.children[j].lastElementChild.children

@@ -1,14 +1,22 @@
 # Endless Music · Concept One
 
-**Browser-based generative ensemble · Manifest v0.3 · Milestone 01.8 · Bass excursions**
+**Browser-based generative ensemble · Manifest v0.3 · Milestone 02 · Vintage electric piano**
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
 **First musical test** — Can you keep playing the same groove with your eyes closed as the band moves from C to G and back?
 
-Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewhere) in this folder. Open http://localhost:8000/ in Chrome and press Play. Click either instrument to mute it. Only drums and bass play in this 72 BPM reference loop. Chord names show the planned harmony.
+Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewhere) in this folder. Open http://localhost:8000/ in Chrome and press Play. Click a track to mute it. Layered starts the electric piano immediately over drums, bass and congas at 72 BPM. Original recalls the first drums and bass prototype.
 
 Open http://localhost:8000/tests/ for an offline audio render. Look for PASS or inspect the developer console for failures. Listen through two loops, checking bars 19 and 31 and the restart. Try ten Play/Stop cycles. The remaining features below are planned. The values below are starting points for listening tests.
+
+## Pocket 02 · Electric piano
+
+The Keys tab controls Busyness (extra chord attacks), Voicing (octave spread), Brightness (tine overtones), Sustain (gate length), Humanization (timing and attack), Variation (inversion frequency) and Reverb (room send). Level and mute affect both direct and reverberated sound. Reset applies only to the selected performance panel.
+
+Select Bass → Mellow jazz and return to Keys. Set keyboard Busyness to 75. Listen around bar 7 for a single softer three-note chord under the bass run. Normal comping returns at bar 8. The guitar is deferred for this listening pass.
+
+Run `node tests/keys.mjs` for harmony, rhythm preservation and waveform tests. An optional output path writes dry mono float32 PCM at 44.1 kHz from bars 15–22.
 
 ## Pocket 01.8 · Bass excursions
 

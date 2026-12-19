@@ -7,7 +7,9 @@ export function instrument(ctx,bus,active){
   samples[i]=seed/2147483648-1
  }
  const wave=ctx.createPeriodicWave(new Float32Array(5),new Float32Array([0,1,.48,.16,.06]))
+ const piano=bus.keys && electricPiano(ctx,bus.keys,active)
  return (e,t,dt)=>{
+  if(e.part==="keys")return piano(e,t,dt)
   if(!["kick","brush","bass"].includes(e.voice))return kit(ctx,bus[e.part],active,noise,e,t,dt)
   const amp=ctx.createGain()
   amp.connect(bus[e.part])
@@ -107,5 +109,58 @@ function kit(ctx,out,active,noise,e,t,dt){
    for(const f of [613,997,1682,2527,4050])layer(f,.16,.004,.62)
    layer(4800,.75,.003,.33,'bandpass');break
   case 'shaker':layer(5700,1,.025,.14,'bandpass',.86);break
+ }
+}
+
+// A sine fundamental with a short, slightly inharmonic tine and slow tremolo.
+// Precompute dry note samples so no oscillator work runs on the UI clock.
+export function tineSamples(out,rate,pitch,brightness){
+ const w=2*Math.PI*440*2**((pitch-69)/12)/rate
+ const b=brightness/100
+ for(let i=0;i<out.length;i++){
+  const t=i/rate,x=i*w
+  const body=Math.sin(x+(.24+b*.76)*Math.exp(-t*3)*Math.sin(2*x))
+  const tine=(.08+.4*b)*Math.sin(3.007*x)*Math.exp(-t*5)
+  const hammer=.1*Math.sin(6.79*x)*Math.exp(-t*43)
+  const envelope=(1-Math.exp(-t*360))*Math.exp(-t*.58)
+  out[i]=(body+tine+hammer)*envelope*(.92+.08*Math.sin(2*Math.PI*4.6*t))
+ }
+}
+function electricPiano(ctx,out,active){
+ const cache=new Map()
+ const room=ctx.createConvolver()
+ const impulse=ctx.createBuffer(2,Math.floor(ctx.sampleRate*1.9),ctx.sampleRate)
+ let seed=72
+ for(let ch=0;ch<2;ch++){
+  const a=impulse.getChannelData(ch)
+  for(let i=Math.floor(ctx.sampleRate*.018);i<a.length;i++){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0
+   a[i]=(seed/2147483648-1)*Math.exp(-6*i/a.length)
+  }
+ }
+ room.buffer=impulse
+ room.connect(out)
+ return (e,t,dt)=>{
+  const key=e.pitch+'-'+e.brightness
+  if(!cache.has(key)){
+   const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*3.5),ctx.sampleRate)
+   tineSamples(buffer.getChannelData(0),ctx.sampleRate,e.pitch,e.brightness)
+   if(cache.size>=32)cache.delete(cache.keys().next().value)
+   cache.set(key,buffer)
+  }
+  const src=ctx.createBufferSource(),amp=ctx.createGain(),send=ctx.createGain()
+  src.buffer=cache.get(key)
+  src.connect(amp)
+  amp.connect(out)
+  amp.connect(send).connect(room)
+  send.gain.value=e.reverb/100*.85
+  const end=t+dt*e.durationSteps
+  amp.gain.setValueAtTime(e.velocity,t)
+  amp.gain.setValueAtTime(e.velocity,end-Math.min(.17,(end-t)*.45))
+  amp.gain.linearRampToValueAtTime(0,end)
+  active.add(src)
+  src.onended=()=>{active.delete(src);src.disconnect();amp.disconnect();send.disconnect()}
+  src.start(t)
+  src.stop(end)
  }
 }
