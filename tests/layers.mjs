@@ -17,7 +17,7 @@ const node=()=>({
 })
 const ctx={sampleRate:44100,createGain:node,createBufferSource:node,createOscillator:node,
  createBiquadFilter:node,createPeriodicWave(){},createBuffer(){return {getChannelData:()=>new Float32Array(44100)}}}
-const play=instrument(ctx,{drums:node(),bass:node()},new Set())
+const play=instrument(ctx,{drums:node(),congas:node(),bass:node()},new Set())
 for(let j=-1;j<32;j++){
  const controls=j<0?defaults:Object.fromEntries(Object.keys(defaults).map((key,i)=>[key,(j>>i&1)*100]))
  for(let i=0;i<120;i++){
@@ -35,5 +35,17 @@ for(let j=-1;j<32;j++){
   }
  }
 }
-assert.equal(voices.size,9)
+assert.equal(voices.size,10)
+assert(!voices.has('brush')&&!voices.has('sweep'))
+const strokes=new Set()
+for(let i=0;i<120;i++){
+ const p=layered(i)
+ const congas=p.events.filter(e=>e.part==='congas')
+ if(i%5===4)assert.equal(congas.length,0)
+ for(const e of congas){
+  assert(!p.events.some(x=>x.voice==='kick'&&x.step===e.step))
+  strokes.add(e.articulation)
+ }
+}
+assert.equal(strokes.size,4)
 console.log('PASS • 3960 bars •',...voices)

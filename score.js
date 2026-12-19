@@ -46,7 +46,7 @@ export function layered(index,controls=defaults){
  hit('kick',0,.72,1)
  hit('kick',10,.72,1)
  if(index%2===0&&d>=40)hit('kick',6,.31,1,-.25)
- for(const k of [0,4,8,12])hit('sweep',k,.21,4)
+
  hit('snare',4,.36,.94,.32)
  hit('snare',12,.31,.95,.2)
  if(d>=32)hit('snare',[9,3,7,5][index%4],.114,.52,-.36)
@@ -67,6 +67,27 @@ export function layered(index,controls=defaults){
   hit('tom',8,.24,.95)
   hit('tom',9,.22,.95)
   hit('snare',11,.19,.87)
+ }
+ // Five-bar call and response. Leave bar five and the kit fill clear.
+ const phrases=[
+  [[2,'tumba','open',10],[7,'quinto','touch',35],[14,'quinto','muted',60]],
+  [[5,'quinto','muted',20],[9,'tumba','touch',65]],
+  [[3,'quinto','slap',45],[7,'tumba','open',10],[13,'quinto','touch',75]],
+  [[2,'quinto','touch',40],[7,'tumba','muted',20]],
+  []
+ ]
+ for(const [step,voice,stroke,threshold] of phrases[index%5]){
+  if(d<threshold||step>=limit||events.some(e=>e.voice==='tom'&&step>=8))continue
+  const id=1100+step*5
+  if(stroke==='touch'&&draw(id)<v*.006)continue
+  const articulation=stroke==='muted'&&draw(id+1)<v*.004?'open':stroke
+  const [level,length,accent]={
+   open:[.49,2.1,.22],muted:[.35,.68,-.12],slap:[.34,.62,.35],touch:[.18,.4,-.48]
+  }[articulation]
+  const offset=(step%4===2?s/150:0)+(draw(id+2)-.5)*h*.0012
+  const velocity=level*(1+accent*a/100+(draw(id+3)-.5)*h*.003)
+  events.push({part:'congas',voice,articulation,step,velocity,offset,
+   durationSteps:Math.min(length,limit-step-Math.max(0,offset))})
  }
  data.events=events.sort((x,y)=>x.step-y.step)
  return data

@@ -1,6 +1,6 @@
 # Endless Music · Concept One
 
-**Browser-based generative ensemble · Manifest v0.3 · Milestone 01.5 · Layered drums**
+**Browser-based generative ensemble · Manifest v0.3 · Milestone 01.6 · Congas**
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
@@ -10,7 +10,13 @@ Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewh
 
 Open http://localhost:8000/tests/ for an offline audio render. Look for PASS or inspect the developer console for failures. Listen through two loops, checking bars 19 and 31 and the restart. Try ten Play/Stop cycles. The remaining features below are planned. The values below are starting points for listening tests.
 
-## Pocket 01.5 · Listen for the layers
+## Pocket 01.6 · Conga experiment
+
+Layered mode replaces the brush wash with a five-bar tumba and quinto conversation. Listen for the open low tone in bar 1, the high slap in bar 3 and the empty conga part in bar 5. The cycle continues across the 32-bar harmony loop. The two colors show low and high strokes. Density, Swing, Humanization, Dynamics and Variation affect this part.
+
+Toggle **Congas** to hear the kit without brushes or hand percussion. Level controls both congas independently of Drums and Bass. Original mode recalls the first prototype with brushes. To audition only congas, mute Drums and Bass in Layered mode.
+
+### Listen for the layers
 
 Choose Layered or Original during playback to compare the same bass line. Changes land on the next unscheduled bar. Reset restores the five drum controls. The kit display marks attacks on the nominal grid. Swing and humanization are audible between grid lines.
 

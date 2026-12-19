@@ -8,7 +8,7 @@ export function instrument(ctx,bus,active){
  }
  const wave=ctx.createPeriodicWave(new Float32Array(5),new Float32Array([0,1,.48,.16,.06]))
  return (e,t,dt)=>{
-  if(!["kick","brush","bass"].includes(e.voice))return kit(ctx,bus.drums,active,noise,e,t,dt)
+  if(!["kick","brush","bass"].includes(e.voice))return kit(ctx,bus[e.part],active,noise,e,t,dt)
   const amp=ctx.createGain()
   amp.connect(bus[e.part])
   let src,end=t+e.durationSteps*dt-.008, peak=e.velocity,attack=.012
@@ -65,6 +65,10 @@ function kit(ctx,out,active,noise,e,t,dt){
   }else{
    src=ctx.createOscillator()
    src.frequency.value=hz
+   if(e.part==='congas'){
+    src.frequency.setValueAtTime(hz*1.085,t)
+    src.frequency.exponentialRampToValueAtTime(hz,t+.022)
+   }
    if(e.voice==='tom')src.frequency.exponentialRampToValueAtTime(hz*.68,finish)
    src.connect(amp)
   }
@@ -72,7 +76,7 @@ function kit(ctx,out,active,noise,e,t,dt){
   amp.connect(out)
   amp.gain.setValueAtTime(0,t)
   amp.gain.linearRampToValueAtTime(peak,Math.min(t+attack,finish-.003))
-  if(e.voice==='sweep')amp.gain.linearRampToValueAtTime(peak*.7,finish-.14)
+
   amp.gain.exponentialRampToValueAtTime(.00001,finish)
   active.add(src)
   src.onended=()=>{active.delete(src);src.disconnect();amp.disconnect()}
@@ -81,7 +85,17 @@ function kit(ctx,out,active,noise,e,t,dt){
   src.stop(finish)
  }
  switch(e.voice){
-  case 'sweep':layer(1550+e.step*65,.43,.12,1,'bandpass',.68);break
+  case 'tumba':
+  case 'quinto':{
+   const f=e.voice==='tumba'?147:220
+   const slap=e.articulation==='slap'
+   const decay={open:.43,muted:.135,slap:.119,touch:.073}[e.articulation]
+   layer(f,slap?.38:.78,.003,decay)
+   layer(f*1.58,slap?.53:.32,.002,decay*.73)
+   layer(f*2.24,slap?.42:.16,.002,decay*.48)
+   layer(slap?3400:1550,slap?.74:.24,.001,slap?.019:.011,'bandpass',.75)
+   break
+  }
   case 'snare':
    layer(187,.48,.003,.13)
    layer(326,.19,.002,.082)

@@ -9,7 +9,7 @@ const ctx=new OfflineAudioContext(1,Math.ceil(512*dt*rate),rate)
 const bus=ctx.createGain()
 bus.gain.value=.64
 bus.connect(ctx.destination)
-const play=instrument(ctx,{bass:bus,drums:bus},new Set())
+const play=instrument(ctx,{bass:bus,drums:bus,congas:bus},new Set())
 for(let i=0;i<32;i++){
  const p=layered(i)
  check(JSON.stringify(p)===JSON.stringify(layered(i)),'repeat')

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • Pocket</title>
+<title>Endless Music • Pocket Congas</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -34,9 +34,16 @@ select,#reset{background:#21363c;color:#faf4e5;border:1px solid #536266;border-r
 #kit b{height:8px;border-radius:2px}
 #kit .row{color:#85dfcc}
 @media(max-width:540px){#kit span{width:82px}#compare{flex-wrap:wrap}#cue{order:3;width:100%}section{padding:12px}}
+#congaMix{display:flex;width:100%;align-items:center;flex-wrap:wrap;color:#f2a68a;font-size:13px}
+#congaMix strong,.high{color:#c6afff}
+#level{accent-color:#f2a68a}
+#amount{width:25px;color:inherit}
+#hero{min-height:108px}h1{font-size:52px}
+section{padding-block:10px}
+@media(min-width:720px){main{padding:12px 0}article{margin:12px 0}section{gap:8px}}
 </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>01.5 / Pocket</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span>01.6 / Congas</span></header>
 <article>
 <section id="hero">
 <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
@@ -45,6 +52,8 @@ select,#reset{background:#21363c;color:#faf4e5;border:1px solid #536266;border-r
 </section>
 <section>
 <div class="row"><button id="drums" aria-label="Mute drums" aria-pressed="false">Drums</button><div class="grid"></div></div>
+<div class="row" style="color:#f2a68a"><button id="congas" aria-label="Mute congas" aria-pressed="false">Congas</button><div class="grid"></div></div>
+<div id="congaMix"><span>● Tumba &nbsp; <strong>● Quinto</strong></span><label>Level <input aria-label="Conga volume" type="range" id="level" value="65"><output id="amount">65</output></label></div>
 <div class="row"><button id="bass" aria-label="Mute bass" aria-pressed="false">Bass</button><div class="grid"></div></div>
 </section>
 <section id="panel"></section>
@@ -61,17 +70,17 @@ const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
  $('waves').innerHTML+='<path fill="none" stroke="#80d8c7" opacity=".22" d="M0 '+(220+i*3)+' Q220 '+(210-i*4)+' 350 '+(100+i*4)+' T700 '+(45+i*6)+'"/>'
 }
-const tracks=['drums','bass']
+const tracks=['drums','congas','bass']
 const grids=[...document.querySelectorAll('.grid')]
 grids.forEach(g=>g.innerHTML='<b></b>'.repeat(16))
 let ctx,session,last=-2
 const settings={...defaults}
-const kitRows=['Kick','Snare','Hi-hat','Ride','Brush','Aux / Fill']
+const kitRows=['Kick','Snare','Hi-hat','Ride','Aux / Fill']
 const kitView=document.createElement('div')
 kitView.id='kit'
 grids[0].parentElement.after(kitView)
 for(const name of kitRows)kitView.insertAdjacentHTML('beforeend','<div class="row"><span>'+name+'</span><div class="grid">'+'<b></b>'.repeat(16)+'</div></div>')
-const groups=[['kick'],['snare'],['hat'],['ride'],['brush','sweep'],['rim','shaker','tom']]
+const groups=[['kick'],['snare'],['hat'],['ride'],['rim','shaker','tom']]
 function change(){
  for(const name of Object.keys(settings)){
   settings[name]=Number($(name).value)
@@ -101,6 +110,8 @@ function draw(n){
  const index=Math.floor(Math.max(n,0)/16),bar=index%32
  const data=session?.bars.get(index)??arrange(index)
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' drums'
+ kitView.style.display=data.mode==='Original'?'none':'grid'
+ $('congas').disabled=$('level').disabled=data.mode==='Original'
  groups.forEach((voices,j)=>{
   const cells=kitView.children[j].lastElementChild.children
   for(let k=0;k<16;k++)cells[k].className=(data.events.some(e=>e.step===k&&voices.includes(e.voice))?'hit':'')+(k===n%16?' now':'')
@@ -111,14 +122,14 @@ function draw(n){
  document.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('on',n>=0&&Math.floor(n/4)%4===i))
  grids.forEach((g,j)=>[...g.children].forEach((cell,k)=>{
    const hits=data.events.filter(e=>e.part===tracks[j]&&e.step===k)
-   cell.className=(hits.some(e=>e.voice!=='brush')?'hit':hits.length?'soft':'')+(k===n%16?' now':'')
+   cell.className=(hits.some(e=>e.voice==='quinto')?'high ':'')+(hits.some(e=>e.voice!=='brush')?'hit':hits.length?'soft':'')+(k===n%16?' now':'')
  }))
 }
 draw(-1)
 function mix(){
  if(!session?.bus)return
  const now=ctx.currentTime
- for(const id of tracks)session.bus[id].gain.setTargetAtTime($(id).ariaPressed==='true'?0:.64,now,.006)
+ for(const id of tracks)session.bus[id].gain.setTargetAtTime($(id).ariaPressed==='true'?0:id==='congas'?($('level').value/100)**2:.64,now,.006)
  session.master.gain.setTargetAtTime(($('volume').value/100)**2,now,.006)
 }
 for(const id of tracks)$(id).onclick=()=>{
@@ -126,6 +137,7 @@ for(const id of tracks)$(id).onclick=()=>{
  mix()
 }
 $('volume').oninput=mix
+$('level').oninput=()=>{ $('amount').value=$('level').value; mix() }
 function stop(message='Stopped'){
  const old=session
  session=null
