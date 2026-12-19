@@ -1,0 +1,197 @@
+# Endless Music · Concept One
+
+**Browser-based generative ensemble · Manifest v0.3 · Ready for implementation**
+
+Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
+
+**First musical test** — Can you keep playing the same groove with your eyes closed as the band moves from C to G and back?
+
+This repository starts with a design specification. The app, audio assets and tests are still to be built. The values below are starting points for listening tests.
+
+## The instrument
+
+| Control | Left · 0 | Center · 50 | Right · 100 |
+| --- | --- | --- | --- |
+| **Mood** | Intimate · close electric piano, little ambience | Warm · soft chords and occasional swells | Expansive · open voicings, long guitar tails |
+| **Rhythm** | Spacious · essential hits and rests | Pocket · brushed backbeat, occasional answer | Active · syncopated replies and more brush detail |
+
+**Tempo** sets the pulse from 48 to 120 BPM in whole beats per minute. Start at 72. Try raising Rhythm first, then Tempo, to hear the difference between playing more notes and playing faster.
+
+Keep both expressive axes independent. A spacious rhythm can fill a huge room. An active rhythm can sound like two players sitting three feet away. Neither slider changes tempo, meter, master level or key directly.
+
+Start at **Mood 40 · Rhythm 35 · 72 BPM · 4/4 · C major**. Play until stopped. Repetition is welcome. Let the listener recognize a phrase before varying it.
+
+### A first session
+
+1. Press **Play**. Hear bass and brushes together on the first downbeat. The opening eight bars give the listener time to find the pocket.
+2. Bring Mood to 85. Listen for the piano notes spreading apart and a slow guitar swell over the same groove once the supporting parts enter.
+3. Raise Rhythm to 75. Hear the brush subdivisions fill in and the bass occasionally answer the kick. Tap the original pulse through the change.
+4. Mute Bass and play along. The muted part keeps its place. Bring it back on the next phrase without restarting playback.
+
+## One-screen interface
+
+Use a charcoal background (#10171D), warm white text (#F5F1E7), amber Mood (#F4BE77) and sea-glass Rhythm (#80D8C7). Use system type, large chord symbols and tabular numerals. Keep the screen quiet enough to read from a music stand.
+
+| Screen region | Contents and behavior |
+| --- | --- |
+| Header | Endless Music · Concept One, playback state, small Settings disclosure |
+| Now playing | Large current chord, key, bar number, four beat marks, current BPM. During a bridge show C → G or G → C until resolution. |
+| Performance | Three wide (Mood, Rhythm, Tempo) horizontal sliders, stacked. Show endpoint words, numeric target and a short description of the audible effect. Mark the current applied value with a second tick. |
+| Ensemble | Five track strips for Drums, Percussion, Bass, Keys and Guitar. Show Playing, Resting or Muted in text. A muted channel stays muted across key changes. |
+| Transport | Persistent Play and Stop buttons, master volume starting at 60%. Stop is always reachable while starting or playing. |
+| Settings | Integer seed (default 1986), New seed, Endless / Reference mode and Reset sliders. Seed and mode are editable while stopped. Reset returns Mood, Rhythm and Tempo to defaults. |
+
+On desktop center a panel up to 820 px wide. Fit primary controls at 1280 × 720 with Settings closed. On phones use a single-column track list and a sticky transport with safe-area padding. At 360 px wide allow vertical scrolling without hiding controls behind the transport.
+
+Use native labeled ranges (0–100, step 1 unless specified), visible focus, keyboard arrows, Home/End and touch targets at least 44 px high. Use pressed states for mute buttons. Announce playback failures and state changes through a polite live region. Keep beats out of that region. Respect reduced motion with a static beat number. Avoid autoplay.
+
+**States** — Idle → Starting → Playing → Stopped. Disable duplicate starts. If audio is interrupted, show Resume and restart the interrupted bar from its saved plan on a user gesture. If initialization fails, silence all buses, show a readable error and provide Retry. Stop clears pending changes by adopting the latest slider targets for the next start. Play from Stopped begins at bar 1 with the selected seed and current mix.
+
+## How the sliders conduct the band
+
+For Mood and Rhythm, read targets immediately and display them on every input. Sample the latest target when the scheduler commits a new bar. Display “Next bar” while waiting, or “After key change” during a locked bridge. Move each applied value at most 20 points per bar toward its target. On a fresh start use targets directly. Ramp continuous effects over one beat. Finish notes already sounding.
+
+Let m and r be applied Mood and Rhythm divided by 100. The earlier Space and Movement ideas are folded into these two controls.
+
+| Parameter | Rule |
+| --- | --- |
+| Piano | Use close voicings below Mood 50. At 50 and above raise the second-lowest piano note one octave. Hold for 1.5 + 2m beats, releasing before the next chord. |
+| Guitar | At each eligible two-bar start, swell with probability 0.10 + 0.65m. Attack over 0.5 + m beats. Hold only across compatible chords. |
+| Ambience | Piano and guitar send gain = 0.04 + 0.24m into a fixed 3-second reverb. Keep bass and kick dry. |
+| Brushes | Quarter-note sweeps always. Add each eligible offbeat eighth with probability r. Accent beats 2 and 4 gently as r increases, respecting the shared rest. |
+| Replies | Once per two-bar pair, probability 0.05 + 0.65r. Choose either a bass answer or a drum ghost note with equal probability. Never add both. |
+
+Keep key movement on its own longer cycle. During bridges freeze applied values, repeat the last two-bar drum and bass rhythm twice, remap pitches to the new chords and fade guitar before the first bridge downbeat (use a short final release on every two-bar swell). Mute, Stop and volume remain immediate. Resume slider changes on the first stable bar.
+
+### Tempo and the shared clock
+
+While stopped, set the starting BPM directly. In Endless playback commit the newest target at the next unscheduled bar. Move by at most 4 BPM per bar until reached. Show both current and requested BPM, for example **72 → 84 BPM**. A request for 84 at 72 produces 76, 80 and 84 on successive downbeats. Hold the current tempo throughout a bridge and resume toward the latest target afterward.
+
+Store each committed bar's start time and BPM. For step k use `barStart + k * 15 / barBPM` seconds. Advance the next bar start by `240 / barBPM`. Never recalculate elapsed time from the newest BPM. All tracks share this timeline. Tempo changes only event timing. Preserve pitches, pattern steps and random decisions. For multi-bar swells schedule the attack once and commit the release when its final bar is planned. Keep a reference to the active voice across the boundary. Keep reverb decay in seconds.
+
+### Tracks and synthesis
+
+Each strip has a name, level slider, Mute, Solo and an expandable instrument panel. Level runs from 0 to 100 with gain equal to the squared normalized value. Allow multiple solos. Mute wins over Solo. Ramp mix changes over 20 ms and keep every planner running. Show when another solo silences a track. The track list can scroll while transport and performance controls remain available.
+
+| Track ID | Starting level | Web Audio voice | Musical job |
+| --- | ---: | --- | --- |
+| drums | 80 | Sine pitch sweep and filtered noise | Kick, snare and brushes from the score |
+| percussion | 45 | Short high-pass noise bursts | Optional shaker answers |
+| bass | 80 | Triangle oscillator through low-pass filter | Root, fifth and occasional third |
+| keys | 65 | Sine fundamental with fading overtone | Electric piano chords or melodic replies |
+| guitar | 55 | Plucked tone with filter and gain envelope | Swells or melodic replies |
+
+In Endless mode allow percussion from bar 9 on stable phrases. On bar A try steps 3 and 11 independently with probability 0.5r and velocity 0.16. Rest on B and during bridges. Keep it silent in Reference. Give percussion its own random stream.
+
+**Melody** — Let the player select Off (default), Keys or Guitar in the instrument panel. Only one instrument leads at a time. Apply changes at the next stable two-bar boundary after the opening duo. On the last pair of each stable eight-bar vamp, replace that instrument's accompaniment with a short answer. Play the current chord's third, fifth and ninth on A steps 2, 6 and 10 for 3 steps each at velocity 0.35, folding pitches into MIDI 60–76. Rest on B. Use a fast attack for lead guitar. Keep the other instrument accompanying. Disable lead selection in Reference. Consume normal accompaniment draws even when replacing the part.
+
+**Adding instruments** — Define each track by stable ID, label, role, default mix, pattern function and voice factory. Generate mixer rows from this registry. Each factory receives the shared audio context and its own output bus. The planner emits events tagged by track ID. Adding a second guitar later should require only a registry entry and a pattern or preset. No track owns a timer.
+
+## Musical score
+
+### Rhythm section
+
+Use 16 steps per bar, numbered 0 through 15. Each step lasts 60 / barBPM / 4 seconds. Start straight. Use the same clock and event times for kick and bass.
+
+| Part | Bar A | Bar B |
+| --- | --- | --- |
+| Kick | Steps 0, 10 | Steps 0, 10 |
+| Bass | Root at 0 for 6 steps, fifth at 10 for 6 | Root at 0 for 6, fifth at 10 for 2 |
+| Brush | Steps 0, 4, 8, 12 plus optional 2, 6, 10, 14 | Steps 0, 4, 8 plus optional 2, 6, 10 |
+| Optional reply | Bass third at 7 for 2 steps or soft snare at 9 | None |
+
+Leave beat four of B empty in drums and bass. End envelopes inside the indicated gates. Start with normalized velocities of 0.72 for kick, 0.65 for bass, 0.28 for sweeps, 0.18 for offbeats and 0.24 for replies. Add 0.12r to brush backbeats. Tune by ear.
+
+### Harmony and register
+
+Use MIDI note numbers with middle C = 60. Piano plays once on beat one of each enabled bar. The bass supplies the root. Use the closest chord third and fifth above the listed bass root. For guitar use the listed pitch, with a maximum two-bar gate and a short fade before any incompatible chord.
+
+| Chord | Bass root | Piano notes, low to high | Guitar |
+| --- | ---: | --- | ---: |
+| Cmaj9 | 36 | 52, 55, 59, 62 | 64 |
+| Am9 | 33 | 48, 52, 55, 59 | 64 |
+| D9 | 38 | 54, 57, 60, 64 | 64 |
+| Gmaj9 | 31 | 47, 50, 54, 57 | 62 |
+| Em9 | 40 | 55, 59, 62, 66 | 62 |
+| Dm9 | 38 | 53, 57, 60, 64 | 64 |
+| G13 | 31 | 47, 53, 57, 64 | 64 |
+
+### Reference mode · the repeatable listening test
+
+Repeat this 32-bar score. Disable random choices and lock Mood, Rhythm and Tempo at 40/35/72 BPM in this mode, preserving Endless settings. Use quarter sweeps and the offbeat at step 6 in both bars. No replies except the marked bass answers. Mixer controls stay live.
+
+| Bars | One chord per bar unless marked | Arrangement |
+| --- | --- | --- |
+| 1–8 | Cmaj9 × 2, Am9 × 2, repeat | Drums and bass only |
+| 9–16 | Same as 1–8 | Add piano. Swell guitar E4 at bars 9 and 13 for two bars each. |
+| 17–20 | Am9, D9, Gmaj9, Gmaj9 | Hold groove. Resolve to G at 19. |
+| 21–28 | Gmaj9 × 2, Em9 × 2, repeat | Reduce piano velocity by 20%. Bass answers at 21 and 25. Swell D4 at 27 and fade before 29. |
+| 29–32 | Dm9, G13, Cmaj9, Cmaj9 | Restore piano velocity. Resolve to C at 31. Release piano before the restart. |
+
+### Endless mode · the default
+
+Start with the first eight bars of the C vamp as a duo. Enable piano and guitar from bar 9. Use the eight-bar C and G vamps above. Count completed vamps since landing, excluding bridge bars.
+
+- Stay for at least two vamps. After the second and third, take the outbound bridge with probability 0.40. After the fourth, always take it.
+- Use bars 17–20 to enter G and 29–32 to enter C. Update the displayed key on the third bridge bar. Reset the vamp count after the fourth. Continue with the full ensemble.
+- On a stay, repeat the harmony and generate new two-bar decisions. Keep the opening duo unique to the start. Never restart the transport at a phrase boundary.
+
+## Engineering plan
+
+Use static HTML, CSS and vanilla JavaScript ES modules with Web Audio. No build step, account, remote audio, AI service or backend logic. Target foreground Chrome on Windows and Android first. Serve the repository root over local HTTP or StackBlitz once the entry point exists.
+
+| Proposed path | Responsibility |
+| --- | --- |
+| `index.html`, `styles.css` | Accessible markup, responsive layout and visual states |
+| `src/main.js`, `src/ui.js` | Lifecycle, controls and audible-time display |
+| `src/score.js`, `src/planner.js` | Chord tables, seeded decisions, bar plans and bridge locks |
+| `src/transport.js` | Single audio clock, scheduling, cancellation and recovery |
+| `src/voices.js`, `src/mixer.js` | Track registry, synthesis voices, sends, fades, output and cleanup |
+| `tests/index.html`, `tests/checks.js` | Browser assertions for pure plans and transport behavior |
+
+Keep composition separate from rendering. A planner takes prior state and committed controls and returns a new state and ordered events. Example opening events and their bar context follow.
+
+```json
+{
+  "bar": 1, "key": "C", "chord": "Cmaj9", "section": "vamp",
+  "mood": 40, "rhythm": 35, "seed": 1986, "barBPM": 72,
+  "events": [
+    {"part":"drums","voice":"kick","step":0,"durationSteps":1,"velocity":0.72},
+    {"part":"bass","note":36,"step":0,"durationSteps":6,"velocity":0.65}
+  ]
+}
+```
+
+Use a seeded 32-bit generator such as Mulberry32 with separate streams for harmony, brushes, replies and guitar. Draw once per eligible decision even if a part is muted. Commit pair decisions on bar A. Brush probabilities use each bar's applied value. Save the last 128 bar plans with applied controls and generator states for debugging. Identical seed, mode and bar-indexed inputs must produce identical plans. Mutes affect only audio.
+
+**Timing** — Create or resume one AudioContext on Play. Choose an origin 100 ms ahead. Wake every 25 ms and queue events up to 100 ms ahead using the bar timeline below. Display the audible bar using audio time. Never use animation frames to trigger notes. On a missed scheduling window skip stale attacks and resume on the grid. Log the miss.
+
+**Sound** — Generate every sound locally with Web Audio nodes and reusable noise buffers. Start with synthesized loops so a clean checkout can play. Use a short falling sine kick, filtered noise brushes, rounded triangle bass, soft sine electric piano with a decaying overtone and a filtered plucked tone through a swell envelope. Keep samples outside Concept One.
+
+**Mix** — Route each part through its own gain and mute before sends. Begin piano at velocity 0.45 and guitar at 0.30. Use 20 ms gain ramps, a shared wet return and master gain with headroom. Bound polyphony to 32 active sources, releasing oldest non-anchor voices first. On Stop fade the entire session including tails over 40 ms, cancel scheduled sources, clear the timer and disconnect old buses. Guard asynchronous startup with a session ID.
+
+## Optional PWA milestone
+
+Keep the core playable as a static website. Use relative asset URLs throughout so hosting under a repository subpath works. No installation is required. Keep the app shell separate from the audio engine.
+
+- Add `manifest.webmanifest` with name Endless Music, short name Endless, start URL and scope `./`, standalone display, matching theme and background, and local 192 and 512 px PNG icons. Link it from the page.
+- Register `./sw.js` on HTTPS or localhost when supported. Precache the complete local shell including all imported modules and icons in a versioned, app-specific cache. Serve cached assets offline after one successful installation. Restrict handling to same-origin app requests. Remove only obsolete caches for this app.
+- Let updates wait during playback. Offer reload when stopped. If registration fails, keep normal web playback available. Store versioned preferences locally with validated defaults and tolerate unavailable storage. Restore controls without starting sound.
+- Test at a subpath in desktop Chrome and on a Pixel. Install where available, close, enable airplane mode, reopen and start audio by tapping Play. Test an update during a session. Do not promise uninterrupted playback under screen lock or background suspension.
+
+## Build order and definition of done
+
+- [ ] **01 · Pocket.** Build Play, Stop, the clock and the reference bass and drum parts. Play through two cycles (about 3:33). Reject clicks, drift, lost downbeats or a filled B-bar rest.
+- [ ] **02 · Harmony.** Add piano and guitar. Verify all 32 bars, especially the resolutions at 19 and 31. Mute bass and then drums and play each part live.
+- [ ] **03 · Endless arrangement.** Generate 1,000 bars in browser tests. Assert valid pitches, step bounds, bridge lengths, two to four vamps per stay and identical plans on replay. Confirm muting cannot change the next chord.
+- [ ] **04 · Performance UI.** Build Mood and Rhythm first. Test the four slider corners and midpoint with the same seed. With Rhythm fixed, Mood must leave drum and bass events unchanged. With Mood fixed, Rhythm must preserve harmony and guitar decisions. Drag both during a bridge and verify queued changes.
+- [ ] **05 · Reliability.** Run 30 minutes in a foreground tab. Check bounded sources and history, no missed events under ordinary load, no clipping and no doubled ensemble after ten rapid stop/start cycles at 72 BPM. Test keyboard, touch, narrow layout and audio interruption.
+
+- [ ] **06 · Tempo and tracks.** Implement the variable clock before enabling Tempo. Test 48, 72 and 120 BPM (5, 3.333… and 2 seconds per bar), mid-bar reversals and bridge holds. Verify identical kick and bass timestamps, unchanged pitch, all five levels, multi-solo, mute precedence and both lead choices.
+- [ ] **07 · Optional PWA.** Pass the offline launch and update checks above after the web version is stable. Repeat the reliability run with all tracks active.
+
+Record browser, seed, bar and what you heard for each failure. Mark a milestone complete only after its checks pass. Leave saved tempo curves, more keys, recording, MIDI and model-generated material for later experiments.
+
+## First coding task
+
+Implement milestone 01 only. Create the static entry point, minimal transport UI, a shared bar clock parameterized by BPM but fixed initially at 72, score tables, synthesized rhythm section and browser checks. Include a local launch command and test instructions in this README. Report which checks ran and which listening judgments remain open. Keep the groove easy to hear before adding the rest of the ensemble.
