@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • Pocket Congas</title>
+<title>Endless Music • Pocket • Bass</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -41,9 +41,24 @@ select,#reset{background:#21363c;color:#faf4e5;border:1px solid #536266;border-r
 #hero{min-height:108px}h1{font-size:52px}
 section{padding-block:10px}
 @media(min-width:720px){main{padding:12px 0}article{margin:12px 0}section{gap:8px}}
+#editor,#tabs,.strip{display:flex;align-items:center;gap:8px}
+#editor{padding:10px 20px 0;justify-content:space-between;border-top:1px solid #334349}
+#tabs button{width:auto;padding:0 14px;min-height:42px}
+#tabs button[aria-pressed=true]{background:#ffc579;color:#152128;text-decoration:none;opacity:1}
+.strip{width:100%;justify-content:space-between;font:12px system-ui;color:#b3cac8;flex-wrap:wrap}
+.strip input{height:32px}
+.strip output{min-width:23px}
+.strip label{margin:0 0 0 auto}
+.strip strong{color:#c6afff}
+#panel{padding-top:4px}
+#panel label{min-width:0}
+#panel output{padding-left:4px}
+#panel input{min-width:0}
+@media(min-width:721px){#panel{grid-template-columns:1fr .8fr 1fr 1.22fr 1fr}}
+@media(max-width:540px){#tabs button{padding:0 9px}#editor{padding-inline:10px}.strip input{width:80px}#panel{grid-template-columns:1fr 1fr}}
 </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>01.6 / Congas</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span>01.7 / Bass</span></header>
 <article>
 <section id="hero">
 <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
@@ -53,9 +68,9 @@ section{padding-block:10px}
 <section>
 <div class="row"><button id="drums" aria-label="Mute drums" aria-pressed="false">Drums</button><div class="grid"></div></div>
 <div class="row" style="color:#f2a68a"><button id="congas" aria-label="Mute congas" aria-pressed="false">Congas</button><div class="grid"></div></div>
-<div id="congaMix"><span>● Tumba &nbsp; <strong>● Quinto</strong></span><label>Level <input aria-label="Conga volume" type="range" id="level" value="65"><output id="amount">65</output></label></div>
 <div class="row"><button id="bass" aria-label="Mute bass" aria-pressed="false">Bass</button><div class="grid"></div></div>
 </section>
+<div id="editor"><small>Shape</small><div id="tabs"></div></div>
 <section id="panel"></section>
 <div id="compare"><select aria-label="Drum arrangement" id="mode"><option>Layered</option><option>Original</option></select><span id="cue" role="status"></span><button id="reset">Reset</button></div>
 <section><nav><button id="play">▶ Play</button><button id="stop" disabled>■ Stop</button></nav>
@@ -64,45 +79,67 @@ section{padding-block:10px}
 <footer><span role="status" id="status">Ready</span><span>72 BPM · 4/4 · C–G–C</span></footer>
 </main>
 <script type="module">
-import {plan,stepTime,defaults,layered} from './score.js'
+import {plan,stepTime,defaults,layered,perform,bassDefaults} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
  $('waves').innerHTML+='<path fill="none" stroke="#80d8c7" opacity=".22" d="M0 '+(220+i*3)+' Q220 '+(210-i*4)+' 350 '+(100+i*4)+' T700 '+(45+i*6)+'"/>'
 }
-const tracks=['drums','congas','bass']
+const registry={
+ drums:{title:'Drums',level:80,initial:defaults,hint:'Kit'},
+ congas:{title:'Congas',level:65,initial:defaults,hint:'● Tumba · <strong>● Quinto</strong>'},
+ bass:{title:'Bass',level:80,initial:bassDefaults,hint:'Root + fifth'}
+}
+const tracks=Object.keys(registry)
 const grids=[...document.querySelectorAll('.grid')]
 grids.forEach(g=>g.innerHTML='<b></b>'.repeat(16))
 let ctx,session,last=-2
-const settings={...defaults}
+const settings={}
+let selected='bass'
+for(const [id,track] of Object.entries(registry)){
+ settings[id]={...track.initial}
+ $(id).parentElement.insertAdjacentHTML('afterend','<div class="strip"><span>'+track.hint+'</span><label>Level <input aria-label="'+track.title+' level" type="range" id="'+id+'Level" value="'+track.level+'"><output id="'+id+'Amount">'+track.level+'</output></label></div>')
+ $(id+'Level').oninput=()=>{$(id+'Amount').value=$(id+'Level').value;mix()}
+ const tab=document.createElement('button')
+ tab.id=id+'Tab'
+ tab.textContent=track.title
+ tab.onclick=()=>{selected=id;editor()}
+ $('tabs').append(tab)
+}
 const kitRows=['Kick','Snare','Hi-hat','Ride','Aux / Fill']
 const kitView=document.createElement('div')
 kitView.id='kit'
 grids[0].parentElement.after(kitView)
 for(const name of kitRows)kitView.insertAdjacentHTML('beforeend','<div class="row"><span>'+name+'</span><div class="grid">'+'<b></b>'.repeat(16)+'</div></div>')
 const groups=[['kick'],['snare'],['hat'],['ride'],['rim','shaker','tom']]
-function change(){
- for(const name of Object.keys(settings)){
-  settings[name]=Number($(name).value)
-  $(name+'Value').textContent=settings[name]
+function editor(){
+ for(const id of tracks)$(id+'Tab').setAttribute('aria-pressed',String(selected===id))
+ $('panel').replaceChildren()
+ for(const [name,value] of Object.entries(settings[selected])){
+  $('panel').insertAdjacentHTML('beforeend','<label>'+name+'<output id="'+name+'Value">'+value+'</output><input type="range" id="'+name+'" value="'+value+'"></label>')
   $(name).disabled=$('mode').value==='Original'
+  $(name).oninput=()=>{
+   settings[selected][name]=Number($(name).value)
+   $(name+'Value').value=$(name).value
+   change()
+  }
  }
+ $('reset').disabled=$('mode').value==='Original'
+}
+function change(){
  if(session)$('cue').textContent='Change on next available bar'
  else {last=-2;draw(-1)}
 }
-for(const [name,value] of Object.entries(settings)){
- $('panel').insertAdjacentHTML('beforeend','<label>'+name+'<output id="'+name+'Value">'+value+'</output><input type="range" id="'+name+'" value="'+value+'"></label>')
- $(name).oninput=change
-}
-$('mode').onchange=change
+editor()
+$('mode').onchange=()=>{editor();change()}
 $('reset').onclick=()=>{
- for(const name in defaults)$(name).value=defaults[name]
- $('mode').value='Layered'
+ settings[selected]={...registry[selected].initial}
+ editor()
  change()
 }
 function arrange(index){
  const mode=$('mode').value
- return {...(mode==='Original'?plan(index):layered(index,settings)),mode,signature:JSON.stringify(settings)}
+ return {...(mode==='Original'?plan(index):perform(index,settings)),mode,signature:JSON.stringify(settings)}
 }
 function draw(n){
  if(last===n)return
@@ -110,8 +147,9 @@ function draw(n){
  const index=Math.floor(Math.max(n,0)/16),bar=index%32
  const data=session?.bars.get(index)??arrange(index)
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' drums'
+ $('bass').parentElement.nextElementSibling.firstElementChild.textContent=data.events.filter(e=>e.part==='bass').map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]+(Math.floor(e.pitch/12)-1)).join(' · ')
  kitView.style.display=data.mode==='Original'?'none':'grid'
- $('congas').disabled=$('level').disabled=data.mode==='Original'
+ $('congas').disabled=$('congasLevel').disabled=data.mode==='Original'
  groups.forEach((voices,j)=>{
   const cells=kitView.children[j].lastElementChild.children
   for(let k=0;k<16;k++)cells[k].className=(data.events.some(e=>e.step===k&&voices.includes(e.voice))?'hit':'')+(k===n%16?' now':'')
@@ -129,7 +167,7 @@ draw(-1)
 function mix(){
  if(!session?.bus)return
  const now=ctx.currentTime
- for(const id of tracks)session.bus[id].gain.setTargetAtTime($(id).ariaPressed==='true'?0:id==='congas'?($('level').value/100)**2:.64,now,.006)
+ for(const id of tracks)session.bus[id].gain.setTargetAtTime($(id).ariaPressed==='true'?0:($(id+'Level').value/100)**2,now,.006)
  session.master.gain.setTargetAtTime(($('volume').value/100)**2,now,.006)
 }
 for(const id of tracks)$(id).onclick=()=>{
@@ -137,7 +175,7 @@ for(const id of tracks)$(id).onclick=()=>{
  mix()
 }
 $('volume').oninput=mix
-$('level').oninput=()=>{ $('amount').value=$('level').value; mix() }
+
 function stop(message='Stopped'){
  const old=session
  session=null

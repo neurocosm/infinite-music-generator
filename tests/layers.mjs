@@ -49,3 +49,30 @@ for(let i=0;i<120;i++){
 }
 assert.equal(strokes.size,4)
 console.log('PASS • 3960 bars •',...voices)
+
+import {perform,bassDefaults} from '../score.js'
+const parts={drums:defaults,congas:defaults,bass:bassDefaults}
+for(let i=0;i<120;i++){
+ const original=layered(i)
+ const initial=perform(i,parts)
+ assert.deepEqual(initial,original)
+ for(const id of Object.keys(parts)){
+  for(const v of [0,100]){
+   const modified=Object.fromEntries(Object.keys(parts[id]).map(k=>[k,v]))
+   const p=perform(i,{...parts,[id]:modified})
+   const others=x=>x.events.filter(e=>e.part!==id)
+   assert.deepEqual(others(p),others(initial))
+   for(const k of [0,10])assert(bass(p).some(e=>e.step===k&&!e.offset))
+   let end=0
+   for(const e of bass(p)){
+    const start=e.step+(e.offset||0)
+    assert(start>=end)
+    end=start+e.durationSteps
+    assert(end<=(i%2?12:16))
+    assert(e.durationSteps*dt-.083>.012)
+    play(e,1+(i*16+start)*dt,dt)
+   }
+  }
+ }
+}
+console.log('PASS • 120 default bars and 720 independent track changes')
