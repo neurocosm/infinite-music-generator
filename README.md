@@ -1,6 +1,6 @@
 # Endless Music · Concept One
 
-**Browser-based generative ensemble · Manifest v0.3 · Milestone 01 prototype**
+**Browser-based generative ensemble · Manifest v0.3 · Milestone 01.5 · Layered drums**
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
@@ -9,6 +9,18 @@ Imagine a late set in a small lounge. The drummer and bassist settle into a two-
 Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewhere) in this folder. Open http://localhost:8000/ in Chrome and press Play. Click either instrument to mute it. Only drums and bass play in this 72 BPM reference loop. Chord names show the planned harmony.
 
 Open http://localhost:8000/tests/ for an offline audio render. Look for PASS or inspect the developer console for failures. Listen through two loops, checking bars 19 and 31 and the restart. Try ten Play/Stop cycles. The remaining features below are planned. The values below are starting points for listening tests.
+
+## Pocket 01.5 · Listen for the layers
+
+Choose Layered or Original during playback to compare the same bass line. Changes land on the next unscheduled bar. Reset restores the five drum controls. The kit display marks attacks on the nominal grid. Swing and humanization are audible between grid lines.
+
+- Density introduces offbeats, ghost notes, auxiliary percussion and sixteenths in stages.
+- Swing delays eligible offbeat eighths toward triplet time. Kick and bass stay locked.
+- Humanization varies auxiliary timing by up to 12.5 ms and velocities by up to 15%.
+- Dynamics changes accent contrast. Variation raises the chance of omitted offbeats and fills every eighth bar.
+- Listen for the ride from bar 5 and the first default fill in bar 8. The base patterns span 2, 4, 3, 8 and 5 bars. Their phases align every 120 bars while seeded variations continue.
+
+Run `node tests/layers.mjs` with Node 24 for score and mocked scheduling checks. The browser tests render the default layered kit.
 
 ## The instrument
 
@@ -197,3 +209,4 @@ Record browser, seed, bar and what you heard for each failure. Mark a milestone 
 ## First coding task
 
 Implement milestone 01 only. Create the static entry point, minimal transport UI, a shared bar clock parameterized by BPM but fixed initially at 72, score tables, synthesized rhythm section and browser checks. Include a local launch command and test instructions in this README. Report which checks ran and which listening judgments remain open. Keep the groove easy to hear before adding the rest of the ensemble.
+

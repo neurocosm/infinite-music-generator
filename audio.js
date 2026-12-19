@@ -8,6 +8,7 @@ export function instrument(ctx,bus,active){
  }
  const wave=ctx.createPeriodicWave(new Float32Array(5),new Float32Array([0,1,.48,.16,.06]))
  return (e,t,dt)=>{
+  if(!["kick","brush","bass"].includes(e.voice))return kit(ctx,bus.drums,active,noise,e,t,dt)
   const amp=ctx.createGain()
   amp.connect(bus[e.part])
   let src,end=t+e.durationSteps*dt-.008, peak=e.velocity,attack=.012
@@ -44,5 +45,53 @@ export function instrument(ctx,bus,active){
   if(e.voice==='brush')src.start(t,e.step*.031)
   else src.start(t)
   src.stop(end)
+ }
+}
+
+// Each stroke combines resonant partials and a filtered noise envelope.
+function kit(ctx,out,active,noise,e,t,dt){
+ const end=t+e.durationSteps*dt-.006
+ function layer(hz,level,attack,decay,filterType,q=1){
+  const amp=ctx.createGain(), finish=Math.min(end,t+decay)
+  let src
+  if(filterType){
+   src=ctx.createBufferSource()
+   src.buffer=noise
+   const f=ctx.createBiquadFilter()
+   f.type=filterType
+   f.frequency.value=hz
+   f.Q.value=q
+   src.connect(f).connect(amp)
+  }else{
+   src=ctx.createOscillator()
+   src.frequency.value=hz
+   if(e.voice==='tom')src.frequency.exponentialRampToValueAtTime(hz*.68,finish)
+   src.connect(amp)
+  }
+  const peak=e.velocity*level
+  amp.connect(out)
+  amp.gain.setValueAtTime(0,t)
+  amp.gain.linearRampToValueAtTime(peak,Math.min(t+attack,finish-.003))
+  if(e.voice==='sweep')amp.gain.linearRampToValueAtTime(peak*.7,finish-.14)
+  amp.gain.exponentialRampToValueAtTime(.00001,finish)
+  active.add(src)
+  src.onended=()=>{active.delete(src);src.disconnect();amp.disconnect()}
+  if(filterType)src.start(t,(e.step*.037+hz*.00001)%(1-(finish-t)))
+  else src.start(t)
+  src.stop(finish)
+ }
+ switch(e.voice){
+  case 'sweep':layer(1550+e.step*65,.43,.12,1,'bandpass',.68);break
+  case 'snare':
+   layer(187,.48,.003,.13)
+   layer(326,.19,.002,.082)
+   layer(2450,1.15,.005,.2,'bandpass',.65);break
+  case 'tom':layer(e.step===8?163:120,.85,.004,.2);break
+  case 'rim':layer(890,.64,.002,.068);layer(1520,.33,.002,.05);break
+  case 'hat':layer(6700,.93,.003,.19,'highpass',.64);layer(8240,.095,.001,.046);break
+  case 'ride':
+   for(const f of [613,997,1682,2527,4050])layer(f,.16,.004,.62)
+   layer(4800,.75,.003,.33,'bandpass');break
+  case 'shaker':layer(5700,1,.025,.14,'bandpass',.86);break
  }
 }

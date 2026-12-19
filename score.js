@@ -22,3 +22,52 @@ export function plan(index){
  if(i===20||i===24)note(7,root+(chord.includes('maj')?4:3),2,.24)
  return {chord,key,events:events.sort((a,b)=>a.step-b.step)}
 }
+
+export const defaults={Density:50,Swing:18,Humanization:38,Dynamics:55,Variation:42}
+export function layered(index,controls=defaults){
+ const data=plan(index)
+ const {Density:d,Swing:s,Humanization:h,Dynamics:a,Variation:v}=controls
+ const events=data.events.filter(e=>e.part==='bass')
+ // Independent, repeatable draws keep the other players stable when one changes.
+ function draw(id){
+  let x=Math.imul(index+1986,2654435761)^Math.imul(id,1597334677)
+  x=Math.imul(x^(x>>>16),0x45d9f3b)
+  return ((x^(x>>>16))>>>0)/4294967296
+ }
+ const limit=index%2?12:16
+ function hit(voice,k,level,length,accent=0){
+  if(k>=limit)return
+  const id=100*['kick','snare','hat','ride','shaker','sweep','rim','tom'].indexOf(voice)+k*3
+  const fixed=voice==='kick'||voice==='sweep'
+  const offset=fixed?0:((k%4===2&&k!==10)?s/150:0)+(draw(id)-.5)*h*.0012
+  const velocity=level*(1+accent*a/100+(fixed?0:(draw(id+1)-.5)*h*.003))
+  events.push({part:'drums',voice,step:k,velocity,offset,durationSteps:Math.min(length,limit-k-Math.max(offset,0))})
+ }
+ hit('kick',0,.72,1)
+ hit('kick',10,.72,1)
+ if(index%2===0&&d>=40)hit('kick',6,.31,1,-.25)
+ for(const k of [0,4,8,12])hit('sweep',k,.21,4)
+ hit('snare',4,.36,.94,.32)
+ hit('snare',12,.31,.95,.2)
+ if(d>=32)hit('snare',[9,3,7,5][index%4],.114,.52,-.36)
+ const ridePhase=index%8
+ const ride=ridePhase>=4&&d>=24
+ for(let k=0;k<limit;k+=2){
+  const weak=k%4!==0
+  if(weak&&d<25)continue
+  if(weak&&draw(900+k)<v*.003)continue
+  const accent=k===[2,6,8][index%3]
+  hit('hat',k,ride?.095:.17,accent?.78:.42,accent?.74:weak?-.44:.1)
+  if(ride&&(!weak||k===2*(ridePhase-3)))hit('ride',k,.12,2.9,weak?-.23:.24)
+ }
+ if(d>=45)hit('shaker',[3,7,9,5,1][index%5],.21,.65)
+ if(d>=66)hit('rim',[5,9,3,7,1][index%5],.17,.39)
+ if(d>=80)for(const k of [1,7,11,15])hit('hat',k,.105,.32,-.3)
+ if(d>=35&&index%8===7&&draw(950)<v/100){
+  hit('tom',8,.24,.95)
+  hit('tom',9,.22,.95)
+  hit('snare',11,.19,.87)
+ }
+ data.events=events.sort((x,y)=>x.step-y.step)
+ return data
+}

@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>Pocket checks</title>
 <pre>Rendering…</pre>
 <script type="module">
-import {plan,stepTime} from '../score.js'
+import {plan,stepTime,layered} from '../score.js'
 import {instrument} from '../audio.js'
 function check(ok,name){if(!ok)throw Error(name)}
 const dt=stepTime(72), rate=24000
@@ -11,13 +11,13 @@ bus.gain.value=.64
 bus.connect(ctx.destination)
 const play=instrument(ctx,{bass:bus,drums:bus},new Set())
 for(let i=0;i<32;i++){
- const p=plan(i)
- check(JSON.stringify(p)===JSON.stringify(plan(i+32)),'repeat')
+ const p=layered(i)
+ check(JSON.stringify(p)===JSON.stringify(layered(i)),'repeat')
  for(const k of [0,10])for(const v of ['kick','bass'])
   check(p.events.some(e=>e.voice===v&&e.step===k),'anchors')
  for(const e of p.events){
-  check(e.step+e.durationSteps<=(i%2?12:16),'rest')
-  play(e,(i*16+e.step)*dt,dt)
+  check((e.offset||0)+e.step+e.durationSteps<=(i%2?12:16),'rest')
+  play(e,(i*16+e.step+(e.offset||0))*dt,dt)
  }
 }
 check(plan(18).chord==='Gmaj9'&&plan(30).chord==='Cmaj9','resolutions')

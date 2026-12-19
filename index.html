@@ -19,9 +19,24 @@ b{height:38px;background:#24333b;border-radius:4px}b:nth-child(4n+1){background:
 nav{display:flex;gap:10px}label{margin-left:auto;display:flex;align-items:center;gap:8px}input{accent-color:#85dfcc;width:110px;height:44px}
 section+section{border-top:1px solid #334349}
 @media(max-width:540px){section{padding:16px}.grid{gap:2px}.row{gap:8px}button{width:82px}footer,header{font-size:10px}label{margin:auto}nav{width:100%}nav button{flex:1}}
+
+#hero{min-height:145px}h1{font-size:clamp(46px,9vw,76px)}
+section{padding:16px 22px}
+#panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:14px}
+#panel label{display:grid;grid-template-columns:1fr auto;width:100%;font-size:13px;gap:0}
+#panel input{grid-column:1/-1;width:100%;margin:0}
+output{color:#85dfcc;font:13px monospace}
+#compare{display:flex;justify-content:space-between;align-items:center;padding:0 22px 14px;gap:8px}
+select,#reset{background:#21363c;color:#faf4e5;border:1px solid #536266;border-radius:10px;font:14px system-ui;padding:10px;min-height:44px}
+#cue{font:12px system-ui;color:#aed1c9}
+#kit{display:grid;gap:5px;width:100%}
+#kit span{width:98px;font:12px monospace;color:#b9c9ce}
+#kit b{height:8px;border-radius:2px}
+#kit .row{color:#85dfcc}
+@media(max-width:540px){#kit span{width:82px}#compare{flex-wrap:wrap}#cue{order:3;width:100%}section{padding:12px}}
 </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>01 / Pocket</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span>01.5 / Pocket</span></header>
 <article>
 <section id="hero">
 <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
@@ -32,13 +47,15 @@ section+section{border-top:1px solid #334349}
 <div class="row"><button id="drums" aria-label="Mute drums" aria-pressed="false">Drums</button><div class="grid"></div></div>
 <div class="row"><button id="bass" aria-label="Mute bass" aria-pressed="false">Bass</button><div class="grid"></div></div>
 </section>
+<section id="panel"></section>
+<div id="compare"><select aria-label="Drum arrangement" id="mode"><option>Layered</option><option>Original</option></select><span id="cue" role="status"></span><button id="reset">Reset</button></div>
 <section><nav><button id="play">▶ Play</button><button id="stop" disabled>■ Stop</button></nav>
 <label>Volume <input type="range" value="60" id="volume"></label></section>
 </article>
-<footer><span role="status" id="status">Ready</span><span>72 BPM · 4/4 · Reference</span></footer>
+<footer><span role="status" id="status">Ready</span><span>72 BPM · 4/4 · C–G–C</span></footer>
 </main>
 <script type="module">
-import {plan,stepTime} from './score.js'
+import {plan,stepTime,defaults,layered} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
@@ -47,11 +64,47 @@ for(let i=0;i<32;i++){
 const tracks=['drums','bass']
 const grids=[...document.querySelectorAll('.grid')]
 grids.forEach(g=>g.innerHTML='<b></b>'.repeat(16))
-let last=-2
+let ctx,session,last=-2
+const settings={...defaults}
+const kitRows=['Kick','Snare','Hi-hat','Ride','Brush','Aux / Fill']
+const kitView=document.createElement('div')
+kitView.id='kit'
+grids[0].parentElement.after(kitView)
+for(const name of kitRows)kitView.insertAdjacentHTML('beforeend','<div class="row"><span>'+name+'</span><div class="grid">'+'<b></b>'.repeat(16)+'</div></div>')
+const groups=[['kick'],['snare'],['hat'],['ride'],['brush','sweep'],['rim','shaker','tom']]
+function change(){
+ for(const name of Object.keys(settings)){
+  settings[name]=Number($(name).value)
+  $(name+'Value').textContent=settings[name]
+  $(name).disabled=$('mode').value==='Original'
+ }
+ if(session)$('cue').textContent='Change on next available bar'
+ else {last=-2;draw(-1)}
+}
+for(const [name,value] of Object.entries(settings)){
+ $('panel').insertAdjacentHTML('beforeend','<label>'+name+'<output id="'+name+'Value">'+value+'</output><input type="range" id="'+name+'" value="'+value+'"></label>')
+ $(name).oninput=change
+}
+$('mode').onchange=change
+$('reset').onclick=()=>{
+ for(const name in defaults)$(name).value=defaults[name]
+ $('mode').value='Layered'
+ change()
+}
+function arrange(index){
+ const mode=$('mode').value
+ return {...(mode==='Original'?plan(index):layered(index,settings)),mode,signature:JSON.stringify(settings)}
+}
 function draw(n){
  if(last===n)return
  last=n
- const bar=Math.floor(Math.max(n,0)/16)%32, data=plan(bar)
+ const index=Math.floor(Math.max(n,0)/16),bar=index%32
+ const data=session?.bars.get(index)??arrange(index)
+ if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' drums'
+ groups.forEach((voices,j)=>{
+  const cells=kitView.children[j].lastElementChild.children
+  for(let k=0;k<16;k++)cells[k].className=(data.events.some(e=>e.step===k&&voices.includes(e.voice))?'hit':'')+(k===n%16?' now':'')
+ })
  $('bar').textContent=String(bar+1).padStart(2,'0')+' / 32'
  $('chord').textContent=data.chord
  $('key').textContent=data.key
@@ -62,7 +115,6 @@ function draw(n){
  }))
 }
 draw(-1)
-let ctx,session
 function mix(){
  if(!session?.bus)return
  const now=ctx.currentTime
@@ -77,6 +129,7 @@ $('volume').oninput=mix
 function stop(message='Stopped'){
  const old=session
  session=null
+ last=-2
  clearInterval(old?.timer)
  cancelAnimationFrame(old?.frame)
  if(old?.master){
@@ -94,7 +147,7 @@ function stop(message='Stopped'){
 $('stop').onclick=()=>stop()
 $('play').onclick=async()=>{
  if(session)return
- const s=session={active:new Set()}
+ const s=session={active:new Set(),bars:new Map()}
  $('play').disabled=true
  $('stop').disabled=false
  $('status').textContent='Starting'
@@ -120,8 +173,13 @@ $('play').onclick=async()=>{
    if(ctx.state!=='running')return stop('Interrupted · Play to restart')
    while(origin+next*dt<=now+.1){
     const t=origin+next*dt
+    const index=Math.floor(next/16)
+    if(next%16===0){
+     s.bars.set(index,arrange(index))
+     s.bars.delete(index-2)
+    }
     if(t>=now){
-     for(const e of plan(Math.floor(next/16)).events)if(e.step===next%16)sound(e,t,dt)
+     for(const e of s.bars.get(index).events)if(e.step===next%16)sound(e,Math.max(now,t+(e.offset||0)*dt),dt)
     }else console.warn('Missed step',next)
     next++
    }

@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict'
+import {layered,plan,defaults,stepTime} from '../score.js'
+import {instrument} from '../audio.js'
+const dt=stepTime(72)
+const bass=p=>p.events.filter(e=>e.part==='bass')
+const voices=new Set()
+// Exercise voice scheduling with a lightweight Web Audio stand-in.
+const param=()=>({setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
+const node=()=>({
+ gain:param(),frequency:param(),Q:{},connect(n){return n},disconnect(){},setPeriodicWave(){},
+ start(t,o=0){this.time=t;this.offset=o},
+ stop(end){
+  assert(Number.isFinite(end)&&end>this.time)
+  assert(this.offset>=0&&this.offset+end-this.time<1.001||!this.buffer)
+  this.onended()
+ }
+})
+const ctx={sampleRate:44100,createGain:node,createBufferSource:node,createOscillator:node,
+ createBiquadFilter:node,createPeriodicWave(){},createBuffer(){return {getChannelData:()=>new Float32Array(44100)}}}
+const play=instrument(ctx,{drums:node(),bass:node()},new Set())
+for(let j=-1;j<32;j++){
+ const controls=j<0?defaults:Object.fromEntries(Object.keys(defaults).map((key,i)=>[key,(j>>i&1)*100]))
+ for(let i=0;i<120;i++){
+  const p=layered(i,controls)
+  assert.deepEqual(bass(p),bass(plan(i)))
+  assert.deepEqual(p,layered(i,controls))
+  for(const k of [0,10])assert(p.events.some(e=>e.voice==='kick'&&e.step===k&&e.offset===0))
+  for(const e of p.events){
+   const start=e.step+(e.offset||0)
+   assert(start+e.durationSteps<=(i%2?12:16)+1e-9)
+   assert(e.velocity>0&&e.velocity<=1)
+   if(e.voice==='tom')assert.equal(i%8,7)
+   voices.add(e.voice)
+   play(e,1+(i*16+start)*dt,dt)
+  }
+ }
+}
+assert.equal(voices.size,9)
+console.log('PASS • 3960 bars •',...voices)
