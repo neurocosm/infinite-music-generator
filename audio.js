@@ -40,7 +40,7 @@ export function instrument(ctx,bus,active){
   const gain=amp.gain
   gain.setValueAtTime(0,t)
   gain.linearRampToValueAtTime(peak,t+attack)
-  if(e.part==='bass')gain.exponentialRampToValueAtTime(peak*.42,end-.075)
+  if(e.part==='bass')gain.exponentialRampToValueAtTime(peak*.42,end-Math.min(.075,(end-t)*.48))
   gain.exponentialRampToValueAtTime(.0001,end)
   active.add(src)
   src.onended=()=>{active.delete(src);src.disconnect();amp.disconnect()}
@@ -143,7 +143,7 @@ function electricPiano(ctx,out,active){
  return (e,t,dt)=>{
   const key=e.pitch+'-'+e.brightness
   if(!cache.has(key)){
-   const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*3.5),ctx.sampleRate)
+   const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*5.1),ctx.sampleRate)
    tineSamples(buffer.getChannelData(0),ctx.sampleRate,e.pitch,e.brightness)
    if(cache.size>=32)cache.delete(cache.keys().next().value)
    cache.set(key,buffer)

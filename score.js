@@ -168,29 +168,43 @@ const voicings={
  Cmaj9:[52,55,59,62],Am9:[48,52,55,59],D9:[54,57,60,64],
  Gmaj9:[47,50,54,57],Em9:[55,59,62,66],Dm9:[53,57,60,64],G13:[47,53,57,64]
 }
-export function ensemble(index,parts){
+export function ensemble(index,parts,interaction=50){
  const bar=perform(index,parts)
  const k=parts.keys
  const draw=n=>((Math.imul(index+1,2654435761)^Math.imul(n,2246822519))>>>0)/4294967296
+ const respond=bar.excursion && (interaction>=50||draw(47)<interaction/50)
+ if(bar.excursion&&!respond)bar.independent=true
+ const listen=(interaction-50)/50
  const busy=k.Busyness
  const steps=[0]
- if(!bar.excursion){
+ if(!respond){
   if(busy>=60)steps.push(6)
   if(busy>=25&&draw(1)<busy/100)steps.push(11)
   if(busy>=85)steps.push(14)
+ }
+ // In the upper half, let the piano and hand drums yield to busy phrases.
+ if(listen>0){
+  const bass=bar.events.filter(e=>e.part==='bass')
+  if(bass.length>=4 && draw(52)<listen)steps.splice(1)
+  bar.events=bar.events.filter(e=>e.part!=='congas'||draw(70+e.step)>=listen||
+   !(respond||bass.some(note=>Math.abs(note.step-e.step)<=1)))
+  if(!respond && draw(63)<listen){
+   for(let i=steps.length-1;i>0;i--)
+    if(bar.events.some(e=>e.part==='congas'&&Math.abs(e.step-steps[i])<=1))steps.splice(i,1)
+  }
  }
  const base=voicings[bar.chord]
  for(const [i,step] of steps.entries()){
   const pitches=base.slice()
   if(k.Voicing>=35)pitches[1]+=12
   if(k.Voicing>=70)pitches[3]+=12
-  if(!bar.excursion&&draw(2+i)<k.Variation/100)pitches[0]+=12
+  if(!respond&&draw(2+i)<k.Variation/100)pitches[0]+=12
   pitches.sort((a,b)=>a-b)
-  if(bar.excursion)pitches.splice(1,1)
+  if(respond)pitches.splice(1,1)
   const delay=draw(7+i)*.11*k.Humanization/100
   const room=(steps[i+1]??16)-step-delay-.08
   const gate=Math.min(room,1.5+k.Sustain*.14)
-  const intensity=(bar.excursion?.68:i===0?1:.81)*(1+(draw(12+i)-.5)*k.Humanization*.003)
+  const intensity=(respond?.68:i===0?1:.81)*(1+(draw(12+i)-.5)*k.Humanization*.003)
   pitches.forEach((pitch,j)=>{
    const spread=j*.025*k.Humanization/100
    bar.events.push({part:'keys',voice:'tine',step,pitch,offset:delay+spread,
@@ -199,4 +213,35 @@ export function ensemble(index,parts){
  }
  bar.events.sort((a,b)=>a.step-b.step)
  return bar
+}
+
+export const neutral={Tempo:72,Mood:50,Energy:50,Interaction:50}
+export function advance(index,prev,target){
+ if(!prev)return {...target}
+ const n=index%32
+ const bridge=(n>=16&&n<20)||n>=28
+ const next={}
+ for(const name in neutral){
+  const step=name==='Tempo'?(bridge?0:4):20
+  next[name]=prev[name]+Math.max(-step,Math.min(step,target[name]-prev[name]))
+ }
+ return next
+}
+export function conduct(index,parts,controls){
+ const {Mood,Energy,Interaction}=controls
+ const players={}
+ for(const [name,part] of Object.entries(parts))players[name]={...part}
+ function shift(track,field,amount){
+  players[track][field]=Math.min(100,Math.max(0,Math.round(players[track][field]+amount)))
+ }
+ const m=Mood-50,e=Energy-50
+ for(const [field,scale] of Object.entries({Voicing:.9,Sustain:.6,Reverb:1,Brightness:.42}))
+  shift('keys',field,m*scale)
+ shift('bass','Length',m*.3)
+ for(const id of ['drums','congas','bass']){
+  shift(id,'Dynamics',e*.8)
+  shift(id,id==='bass'?'Busyness':'Density',e*.9)
+ }
+ shift('keys','Busyness',e)
+ return ensemble(index,players,Interaction)
 }

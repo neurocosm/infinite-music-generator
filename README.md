@@ -1,6 +1,6 @@
 # Endless Music · Concept One
 
-**Browser-based generative ensemble · Manifest v0.3 · Milestone 02 · Vintage electric piano**
+**Browser-based generative ensemble · Manifest v0.3 · Milestone 02.5 · Conductor**
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
@@ -9,6 +9,19 @@ Imagine a late set in a small lounge. The drummer and bassist settle into a two-
 Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewhere) in this folder. Open http://localhost:8000/ in Chrome and press Play. Click a track to mute it. Layered starts the electric piano immediately over drums, bass and congas at 72 BPM. Original recalls the first drums and bass prototype.
 
 Open http://localhost:8000/tests/ for an offline audio render. Look for PASS or inspect the developer console for failures. Listen through two loops, checking bars 19 and 31 and the restart. Try ten Play/Stop cycles. The remaining features below are planned. The values below are starting points for listening tests.
+
+## Pocket 02.5 · Conductor
+
+Start in Layered mode. The four controls above the mixer act on copies of the individual player settings. Reset globals restores 72 BPM and three centered sliders. Track levels, mutes and edits stay intact. Original mode follows Tempo only.
+
+- Tempo ranges from 48 to 120 BPM. While playing the shared clock changes by up to 4 BPM per bar. Bars 17–20 and 29–32 hold the current tempo through each modulation. The number by the slider is the target. The header shows the current tempo.
+- Mood changes keyboard spacing, sustain, brightness and ambience along with bass length.
+- Energy changes percussion density, bass and keyboard activity and rhythm-section dynamics.
+- Interaction at 0 lets the piano play independently during a bass run. At 50 the piano holds back as in Pocket 02. At 100 the congas also yield to the bass and the piano avoids extra attacks near conga hits. Decisions use the planned parts even when muted.
+
+The three expression settings move up to 20 points per bar. For a listening test set Bass to Mellow jazz, Keys Busyness to 75 and Interaction to 100 before pressing Play. Listen to bar 7. Repeat with Interaction at 0.
+
+Run `node tests/conductor.mjs` for neutral comparisons, global extremes and two three-hour virtual-clock queue tests. This does not simulate real device latency. The original roadmap below describes future work. The score retains the 32-bar harmonic cycle.
 
 ## Pocket 02 · Electric piano
 

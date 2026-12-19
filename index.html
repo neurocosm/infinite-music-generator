@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • Pocket • Electric piano</title>
+<title>Endless Music • Pocket • Conductor</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -67,15 +67,26 @@ section{padding-block:10px}
 article{overflow:visible}section:last-child{position:sticky;bottom:0;background:#152128;border-radius:0 0 24px 24px;z-index:2}
 #hero{border-radius:24px 24px 0 0;overflow:hidden}
 @media(max-width:640px){#panel.piano{grid-template-columns:repeat(2,minmax(0,1fr))}#editor small{display:none}#tabs{gap:4px}#tabs button{padding:0 7px;font-size:14px}}
+#desk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#1a2c32;gap:14px}
+#desk label{margin:0;display:grid;grid-template-columns:1fr auto;gap:0;font-size:14px}
+#desk input,#desk em{width:100%;min-width:0;grid-column:1/-1}
+#desk em{font:12px system-ui;color:#bccfce}
+#desk header{grid-column:1/-1;gap:8px}
+#desk button{min-height:40px;width:auto;padding:0 12px;font-size:13px}
+#desk output{font-size:14px}
+#Tempo{accent-color:#ffc579}#TempoOut{color:#ffc579}
+#live{font:13px monospace;color:#ffc579}
+@media(max-width:660px){#desk{grid-template-columns:repeat(2,minmax(0,1fr))}#desk header{flex-wrap:wrap}}
 </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>02 / Electric piano</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span>02.5 / Conductor</span></header>
 <article>
 <section id="hero">
 <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
 <div><small id="key">C major</small><h1 id="chord">Cmaj9</h1></div>
 <div><div id="bar">01 / 32</div><div id="beats"><i></i><i></i><i></i><i></i></div></div>
 </section>
+<section id="desk"><header><strong>Conductor</strong><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
 <section>
 <div class="row"><button id="drums" aria-label="Mute drums" aria-pressed="false">Drums</button><div class="grid"></div></div>
 <div class="row" style="color:#f2a68a"><button id="congas" aria-label="Mute congas" aria-pressed="false">Congas</button><div class="grid"></div></div>
@@ -89,14 +100,34 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <section><nav><button id="play">▶ Play</button><button id="stop" disabled>■ Stop</button></nav>
 <label>Volume <input type="range" value="60" id="volume"></label></section>
 </article>
-<footer><span role="status" id="status">Ready</span><span>72 BPM · 4/4 · C–G–C</span></footer>
+<footer><span role="status" id="status">Ready</span><span>4/4 · C–G–C</span></footer>
 </main>
 <script type="module">
-import {plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble} from './score.js'
+import {plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble,neutral,advance,conduct} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
  $('waves').innerHTML+='<path fill="none" stroke="#80d8c7" opacity=".22" d="M0 '+(220+i*3)+' Q220 '+(210-i*4)+' 350 '+(100+i*4)+' T700 '+(45+i*6)+'"/>'
+}
+const target={...neutral}
+const legends={Tempo:'48 – 120 BPM',Mood:'Intimate – Expansive',Energy:'Restrained – Active',Interaction:'Independent – Responsive'}
+for(const name in target){
+ const tempo=name==='Tempo'
+ $('desk').insertAdjacentHTML('beforeend','<label>'+name+'<output id="'+name+'Out">'+target[name]+'</output><input type="range" min="'+(tempo?48:0)+'" max="'+(tempo?120:100)+'" id="'+name+'" value="'+target[name]+'"><em>'+legends[name]+'</em></label>')
+ $(name).oninput=()=>{
+  target[name]=Number($(name).value)
+  $(name+'Out').value=target[name]
+  refresh()
+ }
+}
+function refresh(){
+ if(session)$('live').textContent='Queued · next bar'
+ else {last=-2;draw(-1)}
+}
+$('neutral').onclick=()=>{
+ Object.assign(target,neutral)
+ for(const name in target)$(name).value=$(name+'Out').value=target[name]
+ refresh()
 }
 const registry={
  drums:{title:'Drums',level:80,initial:defaults,hint:'Kit'},
@@ -132,6 +163,7 @@ $('jazz').onclick=()=>{
  change()
 }
 function editor(){
+ for(const name of ['Mood','Energy','Interaction'])$(name).disabled=$('mode').value==='Original'
  $('panel').classList.toggle('piano',selected==='keys')
  $('phrase').hidden=selected!=='bass'||$('mode').value==='Original'
  for(const id of tracks)$(id+'Tab').setAttribute('aria-pressed',String(selected===id))
@@ -158,9 +190,10 @@ $('reset').onclick=()=>{
  editor()
  change()
 }
-function arrange(index){
+function arrange(index,previous){
  const mode=$('mode').value
- return {...(mode==='Original'?plan(index):ensemble(index,settings)),mode,signature:JSON.stringify(settings)}
+ const controls=advance(index,previous,target)
+ return {...(mode==='Original'?plan(index):conduct(index,settings,controls)),controls,mode,signature:JSON.stringify(settings)}
 }
 function draw(n){
  if(last===n)return
@@ -168,11 +201,14 @@ function draw(n){
  const index=Math.floor(Math.max(n,0)/16),bar=index%32
  const data=session?.bars.get(index)??arrange(index)
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
+ const current=data.controls
+ const pending=Object.keys(target).some(k=>target[k]!==current[k]&&(data.mode!=='Original'||k==='Tempo'))
+ $('live').textContent=current.Tempo+' BPM'+(pending?(current.Tempo!==target.Tempo&&((bar>=16&&bar<20)||bar>=28)?' · bridge hold':' · adjusting'):'')
  $('hint').textContent=data.excursion?'Bass excursion · '+data.excursion+'%':'Busyness adds notes. Movement sets their range.'
  $('bass').parentElement.nextElementSibling.firstElementChild.textContent=data.events.filter(e=>e.part==='bass').map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]+(Math.floor(e.pitch/12)-1)).join(' · ')
  kitView.style.display=data.mode==='Original'?'none':'grid'
  $('keys').disabled=$('keysLevel').disabled=data.mode==='Original'
- $('keys').parentElement.nextElementSibling.firstElementChild.textContent=data.mode==='Original'?'Resting':data.excursion?'Holding for bass':'Vintage · '+data.chord
+ $('keys').parentElement.nextElementSibling.firstElementChild.textContent=data.mode==='Original'?'Resting':data.excursion&&!data.independent?'Holding for bass':'Vintage · '+data.chord
  $('congas').disabled=$('congasLevel').disabled=data.mode==='Original'
  groups.forEach((voices,j)=>{
   const cells=kitView.children[j].lastElementChild.children
@@ -239,28 +275,35 @@ $('play').onclick=async()=>{
   }
   mix()
   const sound=instrument(ctx,s.bus,s.active)
-  const origin=ctx.currentTime+.1, dt=stepTime(72)
+  let start=ctx.currentTime+.15,dt,previous
   let next=0
   function queue(){
    if(session!==s)return
    const now=ctx.currentTime
    if(ctx.state!=='running')return stop('Interrupted · Play to restart')
-   while(origin+next*dt<=now+.1){
-    const t=origin+next*dt
+   while(start+(next%16)*(dt||0)<=now+.1){
     const index=Math.floor(next/16)
     if(next%16===0){
-     s.bars.set(index,arrange(index))
+     const data=arrange(index,previous)
+     previous=data.controls
+     dt=stepTime(previous.Tempo)
+     s.bars.set(index,{...data,start,dt})
      s.bars.delete(index-2)
     }
+    const t=start+(next%16)*dt
     if(t>=now){
      for(const e of s.bars.get(index).events)if(e.step===next%16)sound(e,Math.max(now,t+(e.offset||0)*dt),dt)
     }else console.warn('Missed step',next)
     next++
+    if(next%16===0)start+=16*dt
    }
   }
   function paint(){
    if(session!==s)return
-   draw(Math.floor((ctx.currentTime-origin)/dt))
+   const now=ctx.currentTime
+   let pos=-1
+   for(const [i,b] of s.bars)if(now>=b.start)pos=i*16+Math.min(15,Math.floor((now-b.start)/b.dt))
+   draw(pos)
    s.frame=requestAnimationFrame(paint)
   }
   $('status').textContent='Playing'
