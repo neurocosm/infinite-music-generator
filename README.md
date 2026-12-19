@@ -1,6 +1,6 @@
 # Endless Music · Concept One
 
-**Browser-based generative ensemble · Manifest v0.3 · Milestone 02.5 · Conductor**
+**Browser-based generative ensemble · Manifest v0.3 · Milestone 03 · Electric guitar**
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
@@ -9,6 +9,16 @@ Imagine a late set in a small lounge. The drummer and bassist settle into a two-
 Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewhere) in this folder. Open http://localhost:8000/ in Chrome and press Play. Click a track to mute it. Layered starts the electric piano immediately over drums, bass and congas at 72 BPM. Original recalls the first drums and bass prototype.
 
 Open http://localhost:8000/tests/ for an offline audio render. Look for PASS or inspect the developer console for failures. Listen through two loops, checking bars 19 and 31 and the restart. Try ten Play/Stop cycles. The remaining features below are planned. The values below are starting points for listening tests.
+
+## Pocket 03 · Clean electric guitar
+
+Press Play in Layered mode. The guitar answers the electric piano in single notes. Mute the Keys track to isolate the guitar against the rhythm section. For a solo, also mute Drums, Congas and Bass. The score continues to account for muted parts.
+
+The guitar uses a fractional delay string model. Pick shifts the pluck toward the bridge and increases the pick transient. Tone changes high-frequency damping. Slide sets the approach to a phrase. Vibrato grows after the attack. Sustain sets note length, Swell softens the attack and Echo adds two dotted-eighth repeats. Busyness adds replies. For a post-rock texture try Swell 80, Echo 65 and Sustain 95.
+
+Mood affects swell and echo. Energy changes the number of notes. At the center Interaction setting the guitarist leaves bass excursions open and avoids attacking with the keys. Higher settings leave wider gaps. The fourth bar of each phrase is usually a rest. The guitar uses the existing harmonic cycle.
+
+Run `node tests/guitar.mjs` for pitch, note scheduling and rhythm preservation. Pass an optional output prefix for solo and duet PCM renders at 44.1 kHz. The duet uses dry piano and a preview mix.
 
 ## Pocket 02.5 · Conductor
 

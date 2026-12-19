@@ -243,5 +243,39 @@ export function conduct(index,parts,controls){
   shift(id,id==='bass'?'Busyness':'Density',e*.9)
  }
  shift('keys','Busyness',e)
- return ensemble(index,players,Interaction)
+ const result=ensemble(index,players,Interaction)
+ if(players.guitar)addGuitar(result,index,players.guitar,controls)
+ return result
+}
+
+export const guitarDefaults={Busyness:44,Pick:48,Tone:58,Sustain:78,Slide:34,Vibrato:30,Swell:8,Echo:33}
+const phrases={
+ Cmaj9:[67,71,74,76],Am9:[64,67,71,72],D9:[66,69,72,76],
+ Gmaj9:[66,69,71,74],Em9:[66,67,71,74],Dm9:[65,69,72,76],G13:[65,69,71,76]
+}
+function addGuitar(bar,index,g,{Mood,Energy,Interaction}){
+ const clamp=x=>Math.max(0,Math.min(100,x))
+ const busy=clamp(g.Busyness+(Energy-50)*.7)
+ if(!busy||bar.excursion&&Interaction>=45||index%4===3&&busy<65)return
+ const pool=phrases[bar.chord]
+ const pattern=[[1,2,0,1],[3,2,1,0],[0,1,2,1],[2,1,0,2]][index%4]
+ const piano=bar.events.filter(e=>e.part==='keys')
+ const starts=busy<25?[8]:index%2?[3,9]:[6,12]
+ if(busy>=65)starts.unshift(2)
+ if(busy>=85)starts.push(14)
+ const steps=[]
+ for(let step of starts){
+  if(Interaction>=25&&piano.some(e=>e.step===step))step++
+  if(Interaction>=75&&piano.some(e=>Math.abs(e.step-step)<2))continue
+  if(!steps.length||step-steps.at(-1)>=2)steps.push(step)
+ }
+ for(const [j,step] of steps.entries()){
+  const length=(steps[j+1]??16)-step
+  const pitch=pool[pattern[j]]
+  bar.events.push({part:'guitar',voice:'string',pitch,step,offset:.024,
+   durationSteps:(length-.07)*(.29+.0071*g.Sustain),velocity:j?.37:.44,
+   pick:g.Pick,tone:g.Tone,vibrato:g.Vibrato,slide:j===0?g.Slide:0,
+   swell:clamp(g.Swell+(Mood-50)*.8),echo:clamp(g.Echo+(Mood-50)*.65)})
+ }
+ bar.events.sort((a,b)=>a.step-b.step)
 }

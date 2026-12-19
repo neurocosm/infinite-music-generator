@@ -9,6 +9,7 @@ export function instrument(ctx,bus,active){
  const wave=ctx.createPeriodicWave(new Float32Array(5),new Float32Array([0,1,.48,.16,.06]))
  const piano=bus.keys && electricPiano(ctx,bus.keys,active)
  return (e,t,dt)=>{
+  if(e.part==="guitar")return guitarVoice(ctx,bus.guitar,active,e,t,dt)
   if(e.part==="keys")return piano(e,t,dt)
   if(!["kick","brush","bass"].includes(e.voice))return kit(ctx,bus[e.part],active,noise,e,t,dt)
   const amp=ctx.createGain()
@@ -163,4 +164,51 @@ function electricPiano(ctx,out,active){
   src.start(t)
   src.stop(end)
  }
+}
+
+// Fractional delay string. Excite with a displaced string plus a short pick scrape.
+// A moving read position provides a small slide and delayed finger vibrato.
+export function stringSamples(e,dt,rate){
+ const hz=440*2**((e.pitch-69)/12),period=rate/hz
+ const size=Math.ceil(period*1.5)+8
+ const loop=new Float32Array(size)
+ const duration=dt*e.durationSteps,frames=Math.floor(rate*duration)
+ const echo=Math.round(3*dt*rate),wet=e.echo*.0035
+ const out=new Float32Array(frames+(wet?2*echo:0))
+ const pick=.39-.003*e.pick,damping=.42-.0036*e.tone
+ const attack=Math.min(duration*.52,.002+.85*(e.swell/100)**2)
+ let seed=e.pitch*97,prev=0,body=0
+ // Center the triangular displacement around zero to avoid a DC component.
+ for(let n=0;n<size;n++){
+  const phase=1-((size-n)%period)/period
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  loop[n]=1.6*((phase<pick?phase/pick:(1-phase)/(1-pick))-.5)+(seed/2147483648-1)*e.pick*.003
+ }
+ const loss=Math.exp(-1.16/hz)
+ for(let n=0;n<frames;n++){
+  const t=n/rate
+  const cents=-e.slide*1.7*Math.exp(-t/.033)+e.vibrato*.24*Math.sin(32*t)*Math.min(1,t*3)
+  const delay=period*2**(-cents/1200)-damping/(1-damping)
+  const pos=(n%size+size-delay)%size,i=Math.floor(pos)
+  const y=loop[i]+(pos-i)*(loop[(i+1)%size]-loop[i])
+  prev=(1-damping)*y+damping*prev
+  loop[n%size]=prev*loss
+  body+=.26*(prev-body)
+  const env=Math.min(1,t/attack,(duration-t)/Math.min(.095,duration*.35))
+  const sample=Math.tanh(1.5*(prev-.48*body))*env*e.velocity
+  out[n]+=sample
+  if(wet){out[n+echo]+=sample*wet;out[n+2*echo]+=sample*wet*wet}
+ }
+ return out
+}
+function guitarVoice(ctx,out,active,e,t,dt){
+ const samples=stringSamples(e,dt,ctx.sampleRate)
+ const buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate)
+ buffer.getChannelData(0).set(samples)
+ const src=ctx.createBufferSource()
+ src.buffer=buffer
+ src.connect(out)
+ active.add(src)
+ src.onended=()=>{active.delete(src);src.disconnect()}
+ src.start(t)
 }

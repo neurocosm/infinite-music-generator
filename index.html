@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • Pocket • Conductor</title>
+<title>Endless Music • Pocket • Guitar</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -77,9 +77,12 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 #Tempo{accent-color:#ffc579}#TempoOut{color:#ffc579}
 #live{font:13px monospace;color:#ffc579}
 @media(max-width:660px){#desk{grid-template-columns:repeat(2,minmax(0,1fr))}#desk header{flex-wrap:wrap}}
-</style>
+#guitarLevel,#panel.strings input{accent-color:#f6a4b5}
+ #panel.strings output{color:#f6a4b5}
+ @media(max-width:560px){#tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}}
+ </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>02.5 / Conductor</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span>03 / Electric guitar</span></header>
 <article>
 <section id="hero">
 <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
@@ -92,6 +95,7 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <div class="row" style="color:#f2a68a"><button id="congas" aria-label="Mute congas" aria-pressed="false">Congas</button><div class="grid"></div></div>
 <div class="row"><button id="bass" aria-label="Mute bass" aria-pressed="false">Bass</button><div class="grid"></div></div>
 <div class="row" style="color:#b8abff"><button id="keys" aria-label="Mute keys" aria-pressed="false">Keys</button><div class="grid"></div></div>
+<div class="row" style="color:#f6a4b5"><button id="guitar" aria-label="Mute guitar" aria-pressed="false">Guitar</button><div class="grid"></div></div>
 </section>
 <div id="editor"><small>Shape</small><div id="tabs"></div></div>
 <section id="panel"></section>
@@ -103,7 +107,7 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <footer><span role="status" id="status">Ready</span><span>4/4 · C–G–C</span></footer>
 </main>
 <script type="module">
-import {plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble,neutral,advance,conduct} from './score.js'
+import {plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble,neutral,advance,conduct,guitarDefaults} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
@@ -133,14 +137,15 @@ const registry={
  drums:{title:'Drums',level:80,initial:defaults,hint:'Kit'},
  congas:{title:'Congas',level:65,initial:defaults,hint:'● Tumba · <strong>● Quinto</strong>'},
  bass:{title:'Bass',level:80,initial:bassDefaults,hint:'Root + fifth'},
- keys:{title:'Keys',level:72,initial:keyDefaults,hint:'Vintage electric piano'}
+ keys:{title:'Keys',level:72,initial:keyDefaults,hint:'Vintage electric piano'},
+ guitar:{title:'Guitar',level:78,initial:guitarDefaults,hint:'Clean electric'}
 }
 const tracks=Object.keys(registry)
 const grids=[...document.querySelectorAll('.grid')]
 grids.forEach(g=>g.innerHTML='<b></b>'.repeat(16))
 let ctx,session,last=-2
 const settings={}
-let selected='keys'
+let selected='guitar'
 for(const [id,track] of Object.entries(registry)){
  settings[id]={...track.initial}
  $(id).parentElement.insertAdjacentHTML('afterend','<div class="strip"><span>'+track.hint+'</span><label>Level <input aria-label="'+track.title+' level" type="range" id="'+id+'Level" value="'+track.level+'"><output id="'+id+'Amount">'+track.level+'</output></label></div>')
@@ -164,7 +169,8 @@ $('jazz').onclick=()=>{
 }
 function editor(){
  for(const name of ['Mood','Energy','Interaction'])$(name).disabled=$('mode').value==='Original'
- $('panel').classList.toggle('piano',selected==='keys')
+ $('panel').classList.toggle('piano',selected==='keys'||selected==='guitar')
+ $('panel').classList.toggle('strings',selected==='guitar')
  $('phrase').hidden=selected!=='bass'||$('mode').value==='Original'
  for(const id of tracks)$(id+'Tab').setAttribute('aria-pressed',String(selected===id))
  $('panel').replaceChildren()
@@ -207,6 +213,9 @@ function draw(n){
  $('hint').textContent=data.excursion?'Bass excursion · '+data.excursion+'%':'Busyness adds notes. Movement sets their range.'
  $('bass').parentElement.nextElementSibling.firstElementChild.textContent=data.events.filter(e=>e.part==='bass').map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]+(Math.floor(e.pitch/12)-1)).join(' · ')
  kitView.style.display=data.mode==='Original'?'none':'grid'
+ $('guitar').disabled=$('guitarLevel').disabled=data.mode==='Original'
+ const lead=data.events.filter(e=>e.part==='guitar')
+ $('guitar').parentElement.nextElementSibling.firstElementChild.textContent=lead.length?'Clean · '+lead.map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]).join(' → '):'Resting'
  $('keys').disabled=$('keysLevel').disabled=data.mode==='Original'
  $('keys').parentElement.nextElementSibling.firstElementChild.textContent=data.mode==='Original'?'Resting':data.excursion&&!data.independent?'Holding for bass':'Vintage · '+data.chord
  $('congas').disabled=$('congasLevel').disabled=data.mode==='Original'

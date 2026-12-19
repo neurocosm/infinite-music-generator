@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>Pocket checks</title>
 <pre>Rendering…</pre>
 <script type="module">
-import {plan,stepTime,ensemble,defaults,keyDefaults,bassDefaults} from '../score.js'
+import {plan,stepTime,conduct,neutral,guitarDefaults,defaults,keyDefaults,bassDefaults} from '../score.js'
 import {instrument} from '../audio.js'
 function check(ok,name){if(!ok)throw Error(name)}
 const dt=stepTime(72), rate=24000
@@ -9,15 +9,15 @@ const ctx=new OfflineAudioContext(1,Math.ceil(512*dt*rate),rate)
 const bus=ctx.createGain()
 bus.gain.value=.64
 bus.connect(ctx.destination)
-const parts={drums:defaults,congas:defaults,bass:{...bassDefaults,Busyness:30},keys:keyDefaults}
-const play=instrument(ctx,{bass:bus,drums:bus,congas:bus,keys:bus},new Set())
+const parts={guitar:guitarDefaults,drums:defaults,congas:defaults,bass:{...bassDefaults,Busyness:30},keys:keyDefaults}
+const play=instrument(ctx,{bass:bus,drums:bus,congas:bus,keys:bus,guitar:bus},new Set())
 for(let i=0;i<32;i++){
- const p=ensemble(i,parts)
- check(JSON.stringify(p)===JSON.stringify(ensemble(i,parts)),'repeat')
+ const p=conduct(i,parts,neutral)
+ check(JSON.stringify(p)===JSON.stringify(conduct(i,parts,neutral)),'repeat')
  for(const k of [0,10])for(const v of ['kick','bass'])
   check(p.events.some(e=>e.voice===v&&e.step===k),'anchors')
  for(const e of p.events){
-  check((e.offset||0)+e.step+e.durationSteps<=(e.part==='keys'?16:i%2?12:16),'rest')
+  check((e.offset||0)+e.step+e.durationSteps<=(['guitar','keys'].includes(e.part)?16:i%2?12:16),'rest')
   play(e,(i*16+e.step+(e.offset||0))*dt,dt)
  }
 }
