@@ -76,3 +76,28 @@ for(let i=0;i<120;i++){
  }
 }
 console.log('PASS • 120 default bars and 720 independent track changes')
+
+const jazz={Busyness:30,Movement:65,Length:80,Dynamics:40,Humanization:25,Variation:35}
+for(let i=0;i<128;i++){
+ let previous=0
+ for(const Busyness of [0,1,20,30,35,40,50,60,75,90,100]){
+  const settings={...jazz,Busyness,Humanization:100}
+  const render=Movement=>perform(i,{...parts,bass:{...settings,Movement}})
+  const p=render(0),line=bass(p)
+  assert.deepEqual(line.map(e=>e.step),bass(render(100)).map(e=>e.step))
+  assert(line.length>=previous)
+  previous=line.length
+  let end=0
+  for(const e of line){
+   const start=e.step+(e.offset||0)
+   assert(start>=end)
+   end=start+e.durationSteps
+   assert(end<=(i%2?12:16))
+   if(e.step===15)assert.equal(Math.abs(e.pitch-bass(plan(i+1))[0].pitch),1)
+  }
+ }
+}
+const example=i=>perform(i,{...parts,bass:jazz})
+assert.equal(example(6).excursion,75)
+assert(!example(7).excursion)
+console.log('PASS • 1408 density checks and phrase resolution',bass(example(6)).map(e=>e.pitch))

@@ -94,14 +94,14 @@ export function layered(index,controls=defaults){
 }
 
 // Keep the two kick-locked attacks unchanged. Optional replies fit in the gaps.
-export const bassDefaults={Movement:0,Length:100,Dynamics:0,Humanization:0,Variation:0}
+export const bassDefaults={Busyness:0,Movement:0,Length:100,Dynamics:0,Humanization:0,Variation:0}
 export function perform(index,parts){
  const result=layered(index,parts.drums)
  if(JSON.stringify(parts.congas)!==JSON.stringify(parts.drums)){
   result.events=result.events.filter(e=>e.part!=='congas')
   result.events.push(...layered(index,parts.congas).events.filter(e=>e.part==='congas'))
  }
- const {Movement,Length,Dynamics,Humanization,Variation}=parts.bass
+ const {Busyness=0,Movement,Length,Dynamics,Humanization,Variation}=parts.bass
  const notes=result.events.filter(e=>e.part==='bass')
  const root=notes[0].pitch
  const third=root+(['Am9','Dm9','Em9'].includes(result.chord)?3:4)
@@ -110,23 +110,55 @@ export function perform(index,parts){
   x=Math.imul(x^(x>>>16),0x27d4eb2d)
   return ((x^(x>>>15))>>>0)/4294967296
  }
- function reply(step,pitch){
+ // One decision per eight-bar phrase. Bar seven leads into bar eight.
+ const phrase=Math.floor(index/8)
+ const position=index%8
+ const flourish=Busyness>0 && (phrase===0 || (phrase*37+17)%100<35+Variation*.45)
+ const excursion=flourish && (position===6 || (position===5 && (phrase*31+53)%100<Variation))
+ const energy=excursion?Math.min(100,Busyness+45):Busyness
+ const nextRoot=roots[chords[(index+1)%32]]
+ const seventh=root+(['Cmaj9','Gmaj9'].includes(result.chord)?11:10)
+ const scale=[root,root+2,third,root+5,root+7,root+9,seventh,root+12]
+ const alternate=roll(40)<Variation/100
+ // Higher Movement expands the pitch range without adding attacks.
+ const reach=Movement<33?2:Movement<67?4:7
+ function add(step,degree,threshold){
+  if(energy<threshold||notes.some(e=>e.step===step))return
+  const pitch=scale[degree<=reach ? degree : degree%(reach+1)]
   const e={part:'bass',voice:'bass',step,pitch,durationSteps:1.8,velocity:.36}
   notes.push(e)
   result.events.push(e)
  }
- if(Movement>0&&notes.length===2&&roll(1)<Movement/100)
-  reply(7,roll(2)<Variation/100?root+12:third)
- if(index%2===0&&Movement>50&&roll(3)<(Movement-50)/50){
-  notes.find(e=>e.step===10).durationSteps=3.7
-  reply(14,roll(4)<Variation/100?third:root+12)
+ if(energy>0){
+  if(energy>=35||roll(1)<energy/100)add(7,alternate?7:2,1)
+  add(4,alternate?2:1,48)
+  add(8,3,70)
+  add(2,alternate?1:2,85)
+  add(6,alternate?4:1,95)
+  if(index%2===0){
+   add(12,alternate?7:3,60)
+   add(14,alternate?5:1,40)
+   if(excursion||energy>=90){
+    // Resolve a chromatic neighbor into the actual next bass downbeat.
+    add(15,0,1)
+    notes.at(-1).pitch=nextRoot+(alternate?1:-1)
+   }
+  }
+ }
+ notes.sort((a,b)=>a.step-b.step)
+ for(let i=0;i<notes.length;i++){
+  const note=notes[i]
+  // Leave space for the maximum early/late humanization on adjacent notes.
+  const boundary=notes[i+1]?.step??(index%2?12:16)
+  note.durationSteps=Math.min(note.durationSteps,boundary-note.step-(notes[i+1] ? .12 : note.step===15 ? .06 : 0))
  }
  for(const note of notes){
   const anchor=note.step===0||note.step===10
-  if(Length!==100)note.durationSteps*=.35+.0065*Length
+  if(Length!==100)note.durationSteps=Math.max(.52,note.durationSteps*(.35+.0065*Length))
   if(Humanization&&!anchor)note.offset=(roll(note.step+10)-.5)*Humanization*.001
   if(Dynamics||Humanization)note.velocity*=1+(note.step===0?.15:anchor?-.1:-.3)*Dynamics/100+(roll(note.step+30)-.5)*Humanization*.002
  }
+ if(excursion)result.excursion=energy
  result.events.sort((a,b)=>a.step-b.step)
  return result
 }

@@ -1,6 +1,6 @@
 # Endless Music · Concept One
 
-**Browser-based generative ensemble · Manifest v0.3 · Milestone 01.7 · Track controls**
+**Browser-based generative ensemble · Manifest v0.3 · Milestone 01.8 · Bass excursions**
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
@@ -10,11 +10,17 @@ Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewh
 
 Open http://localhost:8000/tests/ for an offline audio render. Look for PASS or inspect the developer console for failures. Listen through two loops, checking bars 19 and 31 and the restart. Try ten Play/Stop cycles. The remaining features below are planned. The values below are starting points for listening tests.
 
+## Pocket 01.8 · Bass excursions
+
+In Layered mode select Bass, then Mellow jazz. The first run starts at bar 7 (20 seconds at 72 BPM). Listen to the chromatic pickup into bar 8. Reset on the Bass tab restores the reference line.
+
+Busyness controls note count. At zero the original line plays. Movement changes pitch range, leaving the attack pattern alone. Variation changes the notes and how often one or two bars of higher activity occur near the end of an eight-bar phrase. An excursion adds 45 points of Busyness capped at 100. The first one is guaranteed with positive Busyness. Length shapes sustain. Dynamics and Humanization control accents and timing. The downbeat and the and of three remain locked to the kick.
+
 ## Pocket 01.7 · Independent controls
 
 Click a track name by its grid to mute it. Each Level slider works immediately. In Layered mode choose a Shape tab to edit only that player. Changes take effect on a bar boundary. Reset restores the selected performance settings while preserving the mix. Original mode bypasses the performance settings.
 
-Bass begins with the 01.6 line. Raise Movement to add replies on the last sixteenth of beat two. Above 50, an octave answer can also appear on the and of four in odd bars. Variation swaps thirds and octaves on the added replies. Length adjusts note gates, Dynamics emphasizes the downbeat, and Humanization varies velocity and reply timing. Kick and bass anchors stay together. Try Movement 65, Length 75, Dynamics 40, Humanization 25 and Variation 35.
+Bass begins with the 01.6 line. See the 01.8 controls above.
 
 The track registry defines levels, editor defaults and labels. Future voices also need a grid row, planner and audio routing.
 
