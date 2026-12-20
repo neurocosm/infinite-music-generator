@@ -1,3 +1,16 @@
+# Seven · AISME 08 · Conductor controls
+
+Open Seven-Conductor-08.html in Chrome. Select Pocket and Layered. The Band section includes two sliders, a seed and an expandable decision trace. Edits apply at the next uncommitted bar. Reset globals restores 65 Improvisation and 50 Evolution.
+
+- Improvisation sets the chance of playing another guitar chord tone on an existing attack and admitting conversational passages. At 0 all Stage 01–07 alterations are bypassed. At 100 eligible guitar attacks are rewritten. Bass excursions, phrase breaks, closing and Suspension are protected.
+- Evolution changes the preferred direction of guitar substitutions every 32, 24, 16 or 8 bars. Zero holds the initial direction. This is independent of Energy (density) and Interaction (responsiveness).
+- Replay seed restarts the composition using the displayed number and current controls. New seed starts a new take. To reproduce the same score, use the same settings and the same sequence of live edits. The seed does not record slider moves or audio. Decision trace shows the active bar, seed, band, settings, direction, substitutions and ensemble action.
+- Stage 06 in the Band menu disables personality weighting. The new controls still apply. Other songs retain their previous arrangements.
+
+Compare the 16-bar previews with Velvet, seed 1986, Energy 15, Interaction 0, Evolution 100 and Improvisation 0 versus 100. Listen to the guitar before and after bar 9. The offline renderer approximates the bass and drums and omits live piano reverb.
+
+Run node tests/director.mjs for control extremes, determinism and bypass checks. Add a filename prefix argument to generate two mono 32 kHz float32 files at common gain. Run node standalone.mjs to rebuild the single page. Node 24 was used for testing.
+
 # Seven · AISME 07 · Musical personalities
 
 Open Seven-Personalities.html, choose Pocket in Layered mode and select Band. Velvet is the default. Switch to Spark while playing for a change on the next available bar. Stop and Play to repeat the opening. Stage 06 restores the earlier approach. Original mode, Suspension, Interaction zero, closing and other compositions bypass personalities.

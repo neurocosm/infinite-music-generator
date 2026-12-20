@@ -1,5 +1,5 @@
 // Stage 01. Observe committed plans only. No audio graph or clock access.
-import {scoreSong,plan,voicings} from './score.js'
+import {scoreSong,plan,voicings,phrases} from './score.js'
 import {orchestrate} from './voices.js'
 
 export function renderPlan({songId,index,settings,controls,mode,closing=false}){
@@ -431,5 +431,46 @@ export function playLineup(state,bar,ctx){
  Object.assign(final.state.history.at(-1),{intent:entry.intent,tension:entry.tension,profile,bond:result.state.bond})
  Object.assign(result.state,{history:final.state.history,motifs:final.state.motifs})
  result.bar=final.bar
+ return result
+}
+
+// Stage 08. Keep controls separate from the chart and the audio clock.
+export function directBand(state,bar,ctx){
+ const {index,songId,improvisation=65,evolution=50}=ctx
+ if(index<=state.last)return {state,bar}
+ const block=evolution?Math.floor(index/(8*Math.ceil((101-evolution)/26))):0
+ const draw=(at,choice)=>drawFor(state.seed,songId,at,'conductor',choice)
+ const direction=(draw(0,'direction')<.5?-1:1)*(block%2?-1:1)
+ const allowed=songId===0&&bar.mode==='Layered'&&!ctx.closing&&!bar.controls.depth&&
+  bar.ending!=='Phrase break'&&!bar.excursion&&improvisation>0&&ctx.mix.master>0
+ let edited=0
+ let score=bar
+ if(allowed&&ctx.mix.tracks.guitar?.audible&&ctx.mix.tracks.guitar.level>0){
+  // Substitute notes on existing attacks, even with Interaction at zero.
+  const pool=phrases[bar.chord]
+  const events=bar.events.map(e=>{
+   if(e.voice!=='string'||draw(index,'rewrite/'+e.step)>=(improvisation/100)**2)return e
+   const i=pool.indexOf(e.pitch)
+   if(i<0)return e
+   const stride=improvisation>=80&&draw(index,'reach/'+e.step)<.4?2:1
+   const j=i+direction*stride
+   edited++
+   return {...e,pitch:pool[j>=0&&j<pool.length?j:i-direction*stride]}
+  })
+  score={...bar,events}
+ }
+ const continuing=state.turn&&state.turn.phase!=='cool'||state.echo?.due===index
+ const engage=allowed&&(continuing||draw(Math.floor(index/4),'dialogue')<Math.min(1,improvisation/65))
+ let result
+ if(engage)result=playLineup(state,score,ctx)
+ else{
+  const clean={...state,turn:allowed?state.turn:null,echo:null,bond:(state.bond??0)*.82,
+   memory:allowed?state.memory:[],nextRecall:allowed?state.nextRecall:undefined}
+  result=observe(clean,score,ctx)
+  result.state.history.at(-1).intent={action:'support',lead:null}
+ }
+ const entry=result.state.history.at(-1)
+ entry.conductor={improvisation,evolution,profile:ctx.profile,seed:state.seed,block,edited,
+  movement:!allowed?'Chart':direction>0?'Upward':'Downward'}
  return result
 }
