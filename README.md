@@ -1,8 +1,30 @@
-# Endless Music · Instrument Studio 04.0
+# Endless Music · Seven · 04.2 / 04.3
 
 Run `py -m http.server 8000` on Windows or `python3 -m http.server 8000` elsewhere. Open http://localhost:8000/ in Chrome. The standalone HTML edition also runs directly.
 
-Start in Layered mode. The six new voices start muted. **Solo** temporarily auditions a part even when muted. Stack solos to compare players, then Clear solos to restore the mix. Click a track name to toggle mute. Use Shape to edit Density, Tone, Decay and Space. Choose Still Water · preview for a mellow mix over the existing Pocket score. Pocket restores the original track selection. Both presets preserve your sliders.
+Start in Layered mode. The six new voices start muted. **Solo** temporarily auditions a part even when muted. Stack solos to compare players, then Clear solos to restore the mix. Click a track name to toggle mute. Use Shape to edit Density, Tone, Decay and Space. Each song recalls its own levels, mutes and player edits until you close or reload the page. Master level and Suspension carry across the set. Restore song mix reloads that song’s defaults.
+
+## Listening guide
+
+| Start in sampler | Song | Key | BPM | Arrangement |
+| --- | --- | --- | ---: | --- |
+| 0:00 | Pocket | C major | 72 | Original lounge groove |
+| 0:12 | Midnight Windows | D minor | 64 | Delayed piano chords and brushed-back dynamics |
+| 0:24 | Amber Coast | F major | 78 | 3 + 3 + 2 accents, flute and clay percussion |
+| 0:36 | Afterglow | A minor | 62 | Swells, frame drum and sustained pads |
+| 0:48 | Sunday Morning | E♭ major | 70 | Syncopated electric piano and swung hats |
+| 1:00 | Distant Satellites | B minor | 54 | Long bass tones and ringing bowl |
+| 1:12 | Still Water | D Dorian | 52 | Handpan, flute, udu and D minor sixth |
+
+The sampler uses an offline approximation of the bass and percussion and a separate mix. Run `node tests/sampler.mjs sampler.raw` for stereo 32 kHz float PCM. Run `node tests/album.mjs` for the seven scores and virtual timer checks.
+
+## Player
+
+The default is three minutes per composition in sequence. Resolve waits for the next four-bar boundary and adds a one-bar tonic ending. The clock displays Finishing phrase and Resolving during this extension. Crossfade overlaps the trailing sound with a 1.6 second fade into the next piece. Immediate uses a short anti-click ramp. Manual selection and arrows skip without waiting for resolution. Next uses shuffle when selected, otherwise it advances even in Repeat. Previous moves back in album order.
+
+Custom song length accepts 0.1 to 1440 minutes. Infinite leaves advancement to you. Session time starts at Play and includes transitions and manual changes. Its deadline takes priority over any ending. Stop resets both clocks. Use a foreground tab. Original mode is reserved for Pocket.
+
+## Instrument Studio
 
 Suspension loosens melodic entrances and removes the frame drum and udu at full depth. The handpan follows chord tones rather than a fixed physical tuning.
 

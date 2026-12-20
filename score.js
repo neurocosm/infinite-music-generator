@@ -363,3 +363,101 @@ export function suspend(bar,index,depth,controls,parts){
  events.sort((a,b)=>a.step-b.step)
  return {...bar,events}
 }
+
+// Each chart contains two eight-bar sections. Pitches use MIDI note numbers.
+const extraChords={
+ Fmaj9:[29,52,55,57,60],Bbmaj9:[34,50,53,57,60],A7b9:[33,49,52,55,58],
+ Gm9:[31,50,53,57,58],C13:[36,52,58,62,69],Am11:[33,48,55,59,62],
+ Fadd9:[29,48,53,55,57],Cmaj7:[36,52,55,59,60],Gsus2:[31,50,55,57,62],
+ Ebmaj9:[39,50,53,55,58],Abmaj9:[32,48,51,55,58],Fm9:[29,48,51,55,56],
+ Bb13:[34,50,56,60,67],Cm9:[36,51,55,58,62],Bm9:[35,50,54,57,61],
+ Dmaj9:[38,49,52,54,57],Aadd9:[33,49,52,57,59],Em11:[40,50,54,55,57],
+ Dm6:[38,53,57,59,62],G6:[31,50,52,55,59],Dm11:[38,48,52,53,55]
+}
+for(const [name,[root,...notes]] of Object.entries(extraChords)){
+ roots[name]=root
+ voicings[name]=notes
+ phrases[name]=notes.map(n=>n+12).sort((a,b)=>a-b)
+}
+function piece(title,key,bpm,feel,instruments,chart,kicks,comp,motif,shape,changes){
+ return {title,key,bpm,feel,players:instruments.split(' '),chart:chart.split(' '),kicks,comp,motif,shape,changes}
+}
+export const songs=[
+ {title:'Pocket',key:'C major',bpm:72,feel:'Jazz lounge · original groove',players:['drums','congas','bass','keys','guitar'],chart:chords,shape:{},changes:{}},
+ piece('Midnight Windows','D minor',64,'Nocturne · soft backbeat','drums bass keys guitar bowl',
+ 'Dm9 Dm9 Bbmaj9 Gm9 Em9 A7b9 Dm9 Dm9 Fmaj9 Em9 Bbmaj9 Gm9 Dm9 A7b9 Dm9 Dm9',
+ [0,11],[2,9],[3,2,0,1],{Mood:36,Energy:38},{drums:{Density:31,Swing:56},keys:{Reverb:56},guitar:{Tone:25,Slide:72}}),
+ piece('Amber Coast','F major',78,'Coastal · 3 + 3 + 2','drums congas bass keys flute udu',
+ 'Fmaj9 Gm9 Am9 Bbmaj9 Gm9 C13 Fmaj9 C13 Dm9 Am9 Bbmaj9 Am9 Gm9 C13 Fmaj9 Fmaj9',
+ [0,6,12],[3,9],[0,2,1,3],{Energy:61},{congas:{Density:77},bass:{Length:68},flute:{Density:54},keys:{Busyness:64}}),
+ piece('Afterglow','A minor',62,'Post-rock · slow swells','drums bass guitar pad frame',
+ 'Am11 Am11 Fadd9 Fadd9 Cmaj7 Cmaj7 Gsus2 Gsus2 Am11 Em9 Fadd9 Cmaj7 Dm9 Gsus2 Am11 Am11',
+ [0,9],[0],[0,1,3,2],{Mood:80,Energy:43},{guitar:{Swell:76,Echo:64,Sustain:97,Busyness:62},pad:{Decay:99},frame:{Density:25}}),
+ piece('Sunday Morning','E♭ major',70,'Soul · swung pickups','drums bass keys guitar congas',
+ 'Ebmaj9 Cm9 Fm9 Bb13 Ebmaj9 Abmaj9 Gm9 Cm9 Abmaj9 Gm9 Fm9 Bb13 Cm9 Bb13 Ebmaj9 Ebmaj9',
+ [0,7,10],[0,7,13],[2,0,3,1],{Mood:56,Energy:55},{drums:{Swing:68},bass:{Movement:60,Busyness:36},keys:{Busyness:67,Brightness:60},congas:{Density:29}}),
+ piece('Distant Satellites','B minor',54,'Ambient · long orbits','bass guitar pad bowl keys',
+ 'Bm9 Bm9 Gmaj9 Gmaj9 Dmaj9 Dmaj9 Aadd9 Aadd9 Em11 Em11 Gmaj9 Dmaj9 Aadd9 Em11 Bm9 Bm9',
+ [0],[5],[3,0,2,1],{Mood:92,Energy:26},{guitar:{Swell:85,Echo:73},pad:{Decay:100,Space:95},keys:{Reverb:73,Sustain:97},bowl:{Decay:95}}),
+ piece('Still Water','D Dorian',52,'Meditative · handpan and breath','bass handpan flute udu bowl pad',
+ 'Dm6 Dm11 G6 Dm6 Em9 G6 Dm11 Dm6 Am9 Em9 G6 Dm11 Cmaj9 G6 Dm6 Dm6',
+ [0,10],[1],[1,3,0,2],{Mood:74,Energy:32},{handpan:{Density:65,Decay:90},flute:{Density:35,Space:72},udu:{Density:23},pad:{Tone:27}})
+]
+export function scoreSong(id,index,settings,controls,closing=false){
+ const song=songs[id],i=index%song.chart.length
+ const chord=song.chart[closing?0:i],root=roots[chord]
+ const bar=conduct(index,settings,controls)
+ if(id||closing){
+  bar.chord=chord
+  bar.key=song.key
+  const anchor=bar.events.find(e=>e.part==='bass'&&e.step===0)
+  const kick=bar.events.find(e=>e.voice==='kick'&&e.step===0)
+  const events=bar.events.filter(e=>e.part==='congas'||(e.part==='drums'&&e.voice!=='kick'))
+  if(id===1||id===3||id===6){
+   for(const e of events)if(e.voice==='snare'&&e.step===12)e.velocity*=.24
+  }
+  if(id===3)for(const e of events)if(e.voice==='snare'&&e.step===4)e.velocity*=.12
+  const ending=bar.ending
+  const limit=ending==='Phrase break'?12:16
+  const steps=closing?[0]:song.kicks.filter(k=>k<limit)
+  const bass=settings.bass
+  const answer=!closing&&id!==5&&(bass.Busyness+controls.Energy-50>55||
+   (i%4===2&&bass.Busyness>=25&&((index*31+id*19)%100)<bass.Variation+40))
+  if(answer&&!steps.includes(5))steps.push(5)
+  steps.sort((a,b)=>a-b)
+  for(const [j,k] of steps.entries()){
+   const pitch=j===0?root:k===5?root+(/^[A-G]b?m(?!aj)/.test(chord)?3:4):
+    root+(bass.Movement>45&&i%2?12:7)
+   const gate=(steps[j+1]??limit)-k
+   if(k!==5&&(!closing||id<5))events.push({...kick,step:k})
+   events.push({...anchor,pitch,step:k,durationSteps:Math.max(.55,(gate-.1)*(.38+.0062*bass.Length))})
+  }
+  const keys=bar.events.filter(e=>e.part==='keys'&&e.step===0)
+  const comp=closing?[0]:song.comp.filter((k,j)=>k<limit&&(!j||settings.keys.Busyness+controls.Energy-50>=30))
+  const pitches=voicings[chord].slice()
+  if(settings.keys.Voicing+controls.Mood-50>40)pitches[1]+=12
+  for(const [j,k] of comp.entries())for(const [n,e] of keys.entries()){
+   events.push({...e,step:k,pitch:pitches[n],durationSteps:Math.min((comp[j+1]??limit)-k-.24,closing?14:e.durationSteps)})
+  }
+  for(const [j,e] of bar.events.filter(e=>!closing&&e.part==='guitar').entries()){
+   events.push({...e,pitch:phrases[chord][song.motif[(i+j+Math.floor(index/16))%4]]})
+  }
+  bar.events=events.sort((a,b)=>a.step-b.step)
+  if(!closing)shapeEnding(bar,index,controls.Continuity)
+  delete bar.excursion
+ }
+ if(closing){
+  bar.events=bar.events.filter(e=>e.step===0)
+  bar.ending='Resolution'
+ }
+ return suspend(bar,index,controls.depth||0,controls,settings)
+}
+export function nextSong(id,order,random=Math.random){
+ if(order==='repeat')return id
+ return (id+1+(order==='shuffle'?Math.floor(random()*(songs.length-1)):0))%songs.length
+}
+export function transitionAt(index,elapsed,limit,style){
+ if(elapsed+.00001<limit)return 'play'
+ if(style!=='resolve')return 'advance'
+ return index%4===0?'resolve':'finish'
+}
