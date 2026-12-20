@@ -1,3 +1,13 @@
+# Seven · AISME 07 · Musical personalities
+
+Open Seven-Personalities.html, choose Pocket in Layered mode and select Band. Velvet is the default. Switch to Spark while playing for a change on the next available bar. Stop and Play to repeat the opening. Stage 06 restores the earlier approach. Original mode, Suspension, Interaction zero, closing and other compositions bypass personalities.
+
+Velvet favors sustained, later guitar and Rhodes attacks and descending toms. Spark favors shorter attacks, offbeat emphasis and rising toms. The first 14 bars use the same underlying arrangement at default settings. Compare the guitar in bars 1–3, Rhodes in 5–6 and the toms in bar 13. The clips end just before the players begin making different arrangement choices.
+
+From bar 15, initiative and patience shape invitations and timing. Sociability changes reply and tom probabilities. Curiosity and memory govern motif exploration and recall. Risk influences approaches and articulation. Discipline limits timing variation. Generosity changes cooldown and extension. A completed resolution or drum echo adds 0.09 to a shared response bias, capped at 0.16. It decays by 18 percent each bar, encourages replies and eases guitar initiative. Changing lineups clears this bias but keeps phrase memory. The score still assigns guitar calls, Rhodes answers and drum echoes. Bass and conga retain their existing behavior.
+
+Run node tests/players.mjs for seeded checks or node tests/players.mjs ../ for the two raw previews. Each is mono float32 at 32 kHz. Match RMS and apply a shared peak ceiling before MP3 encoding. The preview approximates bass and drums and omits live piano reverb. Run node standalone.mjs to build the single page. Test environment uses Node 24.
+
 # Seven · AISME 06 · Tension and release
 
 Start Pocket in Layered mode at defaults. Around 17.7 seconds the Rhodes steps from F to G. Around 39.2 seconds its recalled phrase descends through B to A. The arrangement status marks the approach and landing. Both examples use a quiet note before an existing attack. The second changes the landing pitch too.

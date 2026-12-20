@@ -182,6 +182,7 @@ export function intend(state,bar,ctx){
  const {index,songId,mix,closing}=ctx
  if(index<=state.last)return {state,bar}
  const draw=name=>drawFor(state.seed,songId,index,'duo',name)
+ const band=ctx.band
  const amount=bar.controls.Interaction/100
  const ready=songId===0&&bar.mode==='Layered'&&!bar.controls.depth&&!closing&&
   amount>0&&!bar.excursion&&bar.ending!=='Phrase break'&&mix.master>0&&
@@ -193,7 +194,7 @@ export function intend(state,bar,ctx){
   result.state.history.at(-1).intent={action,lead}
   return result
  }
- const cool=()=>({phase:'cool',until:index+3+Math.floor(draw('cool')*4)})
+ const cool=()=>({phase:'cool',until:index+3+Math.floor(draw('cool')*4+(band?.guitar.generosity??0)*2)})
  const support=next=>commit('support',null,next)
  if(!ready)return support(prior?.phase==='cool'?prior:prior?cool():null)
  if(prior?.phase==='cool'&&index<prior.until)return support(prior)
@@ -205,7 +206,7 @@ export function intend(state,bar,ctx){
   if(bar.ending.includes('keys')||(!developing&&prior.drop))return support(cool())
   const result=phraseReply(bar,prior.source,developing,'answer')
   if(!result.reply)return support(cool())
-  const more=!developing&&(prior.opening||draw('extend')<amount*.85)
+  const more=!developing&&(prior.opening||draw('extend')<amount*(band?1.35-band.keys.generosity:.85))
   const next=more?{phase:'develop',source:prior.source}:{phase:'resolve'}
   return commit(developing?'develop':'answer','keys',next,result.bar.events.filter(quiet),result.reply)
  }
@@ -214,12 +215,12 @@ export function intend(state,bar,ctx){
   return commit('resolve',null,cool(),bar.events.map(e=>e.part==='keys'?{...e,velocity:e.velocity*.78}:e))
  }
  const opening=index===2&&amount>=.5
- if(index<2||(!opening&&draw('ask')>=amount*.95))return support(null)
+ if(index<2||(!opening&&draw('ask')>=amount*(band? .5+band.guitar.initiative:.95)))return support(null)
  const source=extractMotif([{...bar,index,songId,eligible:['guitar']}],'guitar')
  if(!source?.intervals[0]||source.notes[1].onset<2||source.notes[1].onset>9)return support(null)
- const due=index+(opening||draw('delay')<.58?2:1)
+ const due=index+(opening||draw('delay')<(band?.keys.patience??.58)?2:1)
  return commit('initiate','guitar',{phase:'wait',due,source,opening,
-  drop:!opening&&draw('drop')<.35*(1-amount)})
+  drop:!opening&&draw('drop')<(band?1-band.keys.sociability:.35)*(1-amount)})
 }
 
 // Stage 05. Keep original guitar phrases separate from the short recognition
@@ -264,7 +265,7 @@ export function recallPhrase(state,bar,ctx){
   Object.assign(result.state,{memory:bank,nextRecall:next,echo:pending,turn:{phase:'cool',until:index+4}})
   return result
  }
- if(free&&echo?.due===index&&active.includes('drums')&&!bar.ending.includes('drum')&&
+ if(free&&echo?.due===index&&(!ctx.band||drawFor(state.seed,0,index,'drums','join')<ctx.band.drums.sociability)&&active.includes('drums')&&!bar.ending.includes('drum')&&
     !bar.events.some(e=>e.voice==='tom')){
   const occupied=new Set(bar.events.filter(e=>e.part==='bass'||['kick','snare'].includes(e.voice)).map(e=>e.step))
   const accents=echo.line.slice().sort((a,b)=>b.accent-a.accent).slice(0,3).sort((a,b)=>a.step-b.step)
@@ -278,13 +279,13 @@ export function recallPhrase(state,bar,ctx){
  const chord=bar.events.filter(e=>e.voice==='tine'&&e.step===0)
  if(free&&!state.turn?.source&&(!state.turn||state.turn.phase==='cool'&&index>=state.turn.until)&&
     index>=next&&chord.length>=3&&!bar.ending.includes('keys')&&
-    drawFor(state.seed,0,index,'keys','recall')<bar.controls.Interaction/50){
+    drawFor(state.seed,0,index,'keys','recall')<bar.controls.Interaction/50*(ctx.band?.keys.memory??1)){
   const score=m=>m.notes.length+new Set(m.intervals).size+Math.max(...m.intervals.map(Math.abs))*.1-
    m.uses*2-(index-m.end)*.04+drawFor(state.seed,0,index,m.id,'salience')
   const source=bank.filter(m=>index-m.end>=10).sort((a,b)=>score(b)-score(a))[0]
   if(source){
    const kinds=['transpose','fragment','invert','retrograde','stretch']
-   const kind=index===11?'transpose':kinds[Math.floor(drawFor(state.seed,0,index,'keys','shape')*5)]
+   const kind=index===11||ctx.band&&drawFor(state.seed,0,index,'keys','explore')>ctx.band.keys.curiosity?'transpose':kinds[Math.floor(drawFor(state.seed,0,index,'keys','shape')*5)]
    const line=variation(source,kind,bar.chord)
    if(line.length){
     const events=bar.events.filter(e=>e.part!=='guitar'&&(e.part!=='keys'||chord.slice(0,2).includes(e)))
@@ -301,6 +302,10 @@ export function recallPhrase(state,bar,ctx){
  if(prev&&!prev.controls.depth&&!prev.reply&&!entry.reply&&prev.controls.Interaction&&
     !bar.excursion&&index>(bank.at(-1)?.end??-2)+1){
   const m=extractMotif([prev,entry],'guitar')
+  if(m&&ctx.index<14&&prev.chartAccents){
+   const hits=[...prev.chartAccents,...entry.events.filter(e=>e.part==="guitar").map(e=>e.velocity)]
+   m.notes.forEach((n,i)=>n.accent=hits[i]/Math.max(...hits))
+  }
   if(m?.notes.length>=3&&m.intervals.some(Boolean))bank=[...bank.slice(-7),{...m,uses:0}]
  }
  Object.assign(normal.state,{memory:bank,nextRecall:next,echo:null})
@@ -317,7 +322,7 @@ export function shapeTension(state,bar,ctx){
  const entry=result.state.history.at(-1)
  const {action}=entry.intent
  const triad=pocketTriads[bar.chord]
- if(!triad||ctx.closing||bar.controls.depth||bar.excursion||bar.ending.includes('keys')||
+ if(bar.mode!=='Layered'||!triad||ctx.closing||bar.controls.depth||bar.excursion||bar.ending.includes('keys')||
     bar.ending==='Phrase break'||!['answer','develop','recall'].includes(action))return result
  const steps=entry.reply.steps??entry.reply.line.map(n=>n.step)
  const notes=steps.map(step=>result.bar.events.find(e=>e.voice==='tine'&&e.step===step))
@@ -330,7 +335,7 @@ export function shapeTension(state,bar,ctx){
  const pressure=repetition+Number(register>=74)+Number(syncopation>=2)
  const trace=entry.tension={register,syncopation,repetition,last:end.pitch,unresolvedSteps:0}
  // Let the initial answer stand. Tighten the approach on a high or busy line.
- if(action==='answer'||end.step-from.step<3||end.step>14)return result
+ if((ctx.band&&drawFor(state.seed,0,ctx.index,'keys','risk')>ctx.band.keys.risk)||action==='answer'||end.step-from.step<3||end.step>14)return result
  const targets=Array.from({length:16},(_,i)=>64+i).filter(p=>triad.includes(p%12))
  const cost=p=>Math.abs(p-end.pitch)+(p===from.pitch?2:0)
  const pitch=targets.sort((a,b)=>cost(a)-cost(b))[0]
@@ -358,6 +363,72 @@ export function shapeTension(state,bar,ctx){
  // Recompute recognition from the finished score, without advancing twice.
  const final=observe(state,{...bar,events},{...ctx,reply})
  Object.assign(final.state.history.at(-1),{intent:entry.intent,tension})
+ Object.assign(result.state,{history:final.state.history,motifs:final.state.motifs})
+ result.bar=final.bar
+ return result
+}
+
+// Stage 07. Profiles stay immutable during playback. Only a small response
+// to completed conversations follows the band from one turn to the next.
+function musician(initiative,curiosity,sociability,patience,risk,memory,discipline,generosity){
+ return {initiative,curiosity,sociability,patience,risk,memory,discipline,generosity}
+}
+const lineups={
+ velvet:{
+  guitar:musician(.32,.45,.6,.85,.22,.6,.84,.85),
+  keys:musician(.4,.35,.72,.83,.42,.91,.86,.78),
+  drums:musician(.3,.25,.56,.8,.2,.7,.91,.78)
+ },
+ spark:{
+  guitar:musician(.82,.63,.7,.18,.8,.5,.55,.34),
+  keys:musician(.6,.88,.9,.23,.88,.55,.58,.35),
+  drums:musician(.7,.9,.87,.26,.72,.55,.68,.3)
+ }
+}
+export function playLineup(state,bar,ctx){
+ const {index,profile}=ctx
+ if(index<=state.last)return {state,bar}
+ const base=lineups[profile]
+ const enabled=base&&ctx.songId===0&&bar.mode==='Layered'&&!ctx.closing&&
+  !bar.controls.depth&&bar.controls.Interaction>0&&ctx.mix.master>0
+ const bond=enabled&&state.profile===profile&&index===state.last+1?state.bond*.82:0
+ const band=enabled?structuredClone(base):null
+ if(band){
+  band.keys.sociability=Math.min(1,band.keys.sociability+bond)
+  band.guitar.initiative=Math.max(.1,band.guitar.initiative-bond)
+  band.drums.sociability=Math.min(1,band.drums.sociability+bond)
+ }
+ // The first fourteen bars hold the arrangement constant for comparison.
+ const result=shapeTension(state,bar,{...ctx,band:index>=14?band:null})
+ const entry=result.state.history.at(-1)
+ const action=entry.intent.action
+ const complete=action==='resolve'||action==='echo'
+ result.state.profile=profile
+ result.state.bond=enabled?Math.min(.16,bond+(complete?.09:0)):0
+ if(!enabled||bar.excursion||bar.ending==='Phrase break')return result
+ let pick=0,tom=0
+ const events=result.bar.events.map(e=>{
+  if(!entry.eligible.includes(e.part))return e
+  const player=band[e.part]
+  if(!player)return e
+  if(e.voice==='tom'&&e.hz){
+   const up=player.curiosity>.5
+   return {...e,hz:(up?[113,141,174]:[174,141,113])[tom++],
+    velocity:e.velocity*(.87+.18*player.risk)}
+  }
+  const guitar=e.voice==='string'
+  if(!guitar&&e.voice!=='tine')return e
+  const jitter=drawFor(state.seed,0,index,e.part,'touch/'+e.step)-.5
+  const offset=e.offset+(player.patience-.5)*.104+jitter*(1-player.discipline)*.065
+  const durationSteps=Math.min(e.durationSteps*(1-.34*player.risk),e.durationSteps+e.offset-offset)
+  if(durationSteps<=.12||e.step+offset<0)return e
+  const accent=guitar?pick++%2===1:e.step>0&&e.step%4!==0
+  const weight=(player.risk-.5)*(accent?.44:-.27)
+  return {...e,offset,durationSteps,velocity:e.velocity*(1+weight)}
+ })
+ const final=observe(state,{...bar,events},{...ctx,reply:entry.reply})
+ if(index<14)final.state.history.at(-1).chartAccents=entry.events.filter(e=>e.part==="guitar").map(e=>e.velocity)
+ Object.assign(final.state.history.at(-1),{intent:entry.intent,tension:entry.tension,profile,bond:result.state.bond})
  Object.assign(result.state,{history:final.state.history,motifs:final.state.motifs})
  result.bar=final.bar
  return result
