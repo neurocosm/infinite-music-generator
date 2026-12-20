@@ -1,3 +1,11 @@
+# Seven · AISME 06 · Tension and release
+
+Start Pocket in Layered mode at defaults. Around 17.7 seconds the Rhodes steps from F to G. Around 39.2 seconds its recalled phrase descends through B to A. The arrangement status marks the approach and landing. Both examples use a quiet note before an existing attack. The second changes the landing pitch too.
+
+The planner measures repeated destinations over eight bars, offbeat attacks and upper register. Higher pressure shortens the approach from two sixteenths to one. Humanization gives the approach a small seeded timing variation. The landing is a triad tone booked inside the same committed bar. No pending notes carry across a boundary. Manual stop, mute and immediate track changes can still interrupt playback. Original mode, Suspension, closing cues, protected rests, bass excursions and other songs bypass this layer.
+
+Run node tests/tension.mjs and node standalone.mjs with Node 24. Run node tests/compare06.mjs compare to generate compare5.raw and compare6.raw at shared gain, mono float32 at 32 kHz. The preview approximates drums and bass and omits live piano reverb. Browser listening review pending.
+
 # Seven · AISME 05 · Musical memory
 
 Play Pocket in Layered mode with defaults. Follow the status near the arrangement selector. Bars 1–2 introduce the guitar phrase. Rhodes recalls it over the chord in bar 12 and toms pick up three accents in bar 13. The listening preview renders 16 bars with approximate drums and bass and no live piano reverb.

@@ -306,3 +306,59 @@ export function recallPhrase(state,bar,ctx){
  Object.assign(normal.state,{memory:bank,nextRecall:next,echo:null})
  return normal
 }
+
+// Stage 06. Colour a committed Rhodes line only when its destination is
+// already scheduled. There is no cross-bar debt for the transport to cancel.
+const pocketTriads={Cmaj9:[0,4,7],Am9:[9,0,4],D9:[2,6,9],Gmaj9:[7,11,2],
+ Em9:[4,7,11],Dm9:[2,5,9],G13:[7,11,2]}
+export function shapeTension(state,bar,ctx){
+ const result=recallPhrase(state,bar,ctx)
+ if(result.state===state||ctx.songId!==0)return result
+ const entry=result.state.history.at(-1)
+ const {action}=entry.intent
+ const triad=pocketTriads[bar.chord]
+ if(!triad||ctx.closing||bar.controls.depth||bar.excursion||bar.ending.includes('keys')||
+    bar.ending==='Phrase break'||!['answer','develop','recall'].includes(action))return result
+ const steps=entry.reply.steps??entry.reply.line.map(n=>n.step)
+ const notes=steps.map(step=>result.bar.events.find(e=>e.voice==='tine'&&e.step===step))
+ if(notes.some(n=>!n))return result
+ const [from,end]=notes.slice(-2)
+ const recent=state.history.slice(-8).filter(h=>h.tension)
+ const repetition=recent.filter(h=>h.tension.last===end.pitch).length
+ const syncopation=notes.filter(n=>n.step%4).length
+ const register=Math.max(...notes.map(n=>n.pitch))
+ const pressure=repetition+Number(register>=74)+Number(syncopation>=2)
+ const trace=entry.tension={register,syncopation,repetition,last:end.pitch,unresolvedSteps:0}
+ // Let the initial answer stand. Tighten the approach on a high or busy line.
+ if(action==='answer'||end.step-from.step<3||end.step>14)return result
+ const targets=Array.from({length:16},(_,i)=>64+i).filter(p=>triad.includes(p%12))
+ const cost=p=>Math.abs(p-end.pitch)+(p===from.pitch?2:0)
+ const pitch=targets.sort((a,b)=>cost(a)-cost(b))[0]
+ const gap=pressure>=2?1:2
+ const step=end.step-gap
+ if(step<=from.step||result.bar.events.some(e=>e.part==='keys'&&e.step===step))return result
+ const scale=['Gmaj9','Em9','D9'].includes(bar.chord)?[0,2,4,6,7,9,11]:[0,2,4,5,7,9,11]
+ const direction=pitch>from.pitch?-1:1
+ const neighbor=[direction,2*direction,-direction,-2*direction].map(d=>pitch+d)
+  .find(p=>p>=62&&p<=81&&p!==from.pitch&&scale.includes(p%12)&&!triad.includes(p%12))
+ if(!neighbor)return result
+ const human=ctx.settings.keys.Humanization/100
+ const drift=(drawFor(state.seed,0,ctx.index,'keys','lean')-.5)*.12*human
+ const landing={...end,pitch,velocity:end.velocity*.95}
+ const approach={...end,step,pitch:neighbor,offset:end.offset+drift,
+  velocity:end.velocity*(pressure>=2?.62:.72),durationSteps:gap*.76}
+ const events=result.bar.events.map(e=>e===end?landing:e===from?
+  {...from,durationSteps:Math.min(from.durationSteps,step-from.step-.12)}:e)
+ events.push(approach)
+ events.sort((a,b)=>a.step-b.step)
+ const tension={...trace,last:pitch,approach:neighbor,step,target:pitch,resolve:end.step,unresolvedSteps:gap}
+ const reply=structuredClone(entry.reply)
+ if(reply.line)reply.line.at(-1).pitch=pitch
+ else reply.pitches[reply.pitches.length-1]=pitch
+ // Recompute recognition from the finished score, without advancing twice.
+ const final=observe(state,{...bar,events},{...ctx,reply})
+ Object.assign(final.state.history.at(-1),{intent:entry.intent,tension})
+ Object.assign(result.state,{history:final.state.history,motifs:final.state.motifs})
+ result.bar=final.bar
+ return result
+}
