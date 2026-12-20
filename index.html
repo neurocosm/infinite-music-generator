@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • Pocket • Flow</title>
+<title>Endless Music • Pocket • Suspension</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -86,14 +86,32 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 #ending{color:#ffc579;text-transform:none;letter-spacing:0}
 #Continuity{accent-color:#ffc579}
 @media(max-width:745px){#desk{grid-template-columns:repeat(2,minmax(0,1fr))}#desk header{flex-wrap:wrap}#desk label:last-child{grid-column:1/-1}}
+#float{background:linear-gradient(110deg,#222638,#17282f);justify-content:space-between}
+#suspend{width:174px;border-color:#9b9bd8;color:#dad9ff}
+#suspend[aria-checked=true]{background:#bcb9ff;color:#17182c}
+#phase{margin-top:5px;font:13px system-ui;color:#c8c6ed}
+#depthBox:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0;width:min(100%,365px)}
+#depthBox span{font:12px system-ui;color:#cccde2}
+#depthBox :last-child,#depthRead{text-align:right}
+#depth{grid-column:1/-1;width:100%;margin:0;accent-color:#bcb9ff}
+#depthRead{color:#d1d0ff}
+.timeless #beats,.timeless #bar{visibility:hidden}
+.timeless b.now{outline:none}
+@media(max-width:640px){#depthBox:not([hidden]){margin:0}}
 </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>03.1 / Flow</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span>03.2 / Suspension</span></header>
 <article>
 <section id="hero">
 <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
 <div><small id="key">C major</small><h1 id="chord">Cmaj9</h1></div>
 <div><div id="bar">01 / 32</div><div id="beats"><i></i><i></i><i></i><i></i></div></div>
+</section>
+<section id="float">
+<div><button id="suspend" role="switch" aria-checked="false">Suspension · Off</button>
+<div id="phase">Music suspended in time</div></div>
+<label id="depthBox" hidden>Depth <output id="depthRead">100%</output>
+<input id="depth" type="range" value="100"><span>Grounded</span><span>Timeless</span></label>
 </section>
 <section id="desk"><header><strong>Conductor</strong><span id="ending"></span><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
 <section>
@@ -113,13 +131,26 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <footer><span role="status" id="status">Ready</span><span>4/4 · C–G–C</span></footer>
 </main>
 <script type="module">
-import {plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble,neutral,advance,conduct,guitarDefaults} from './score.js'
+import {plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble,neutral,advance,conduct,guitarDefaults,suspend,depthAt} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
  $('waves').innerHTML+='<path fill="none" stroke="#80d8c7" opacity=".22" d="M0 '+(220+i*3)+' Q220 '+(210-i*4)+' 350 '+(100+i*4)+' T700 '+(45+i*6)+'"/>'
 }
 const target={...neutral}
+let enabled=false
+function requestDepth(){return enabled&&$('mode').value==='Layered'?Number($('depth').value):0}
+function syncSwitch(){
+ const original=$('mode').value==='Original'
+ $('suspend').disabled=original
+ $('suspend').setAttribute('aria-checked',String(enabled&&!original))
+ $('suspend').textContent='Suspension · '+(enabled&&!original?'On':'Off')
+ $('depthBox').hidden=!enabled||original
+ $('depthRead').value=$('depth').value+'%'
+ $('phase').textContent=original?'Available in Layered mode':'Queued for next bar'
+}
+$('suspend').onclick=()=>{enabled=!enabled;syncSwitch();refresh()}
+$('depth').oninput=()=>{syncSwitch();refresh()}
 const legends={Tempo:'48 – 120 BPM',Mood:'Intimate – Expansive',Energy:'Restrained – Active',Interaction:'Independent – Responsive',Continuity:'Spacious – Flowing'}
 for(const name in target){
  const tempo=name==='Tempo'
@@ -135,6 +166,9 @@ function refresh(){
  else {last=-2;draw(-1)}
 }
 $('neutral').onclick=()=>{
+ enabled=false
+ $('depth').value=100
+ syncSwitch()
  Object.assign(target,neutral)
  for(const name in target)$(name).value=$(name+'Out').value=target[name]
  refresh()
@@ -196,7 +230,7 @@ function change(){
  else {last=-2;draw(-1)}
 }
 editor()
-$('mode').onchange=()=>{editor();change()}
+$('mode').onchange=()=>{syncSwitch();editor();change()}
 $('reset').onclick=()=>{
  settings[selected]={...registry[selected].initial}
  editor()
@@ -205,7 +239,9 @@ $('reset').onclick=()=>{
 function arrange(index,previous){
  const mode=$('mode').value
  const controls=advance(index,previous,target)
- return {...(mode==='Original'?plan(index):conduct(index,settings,controls)),controls,mode,signature:JSON.stringify(settings)}
+ controls.depth=mode==='Original'?0:depthAt(previous?.depth,requestDepth())
+ const bar=mode==='Original'?plan(index):suspend(conduct(index,settings,controls),index,controls.depth,controls,settings)
+ return {...bar,controls,mode,signature:JSON.stringify(settings)}
 }
 function draw(n){
  if(last===n)return
@@ -215,6 +251,12 @@ function draw(n){
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
  $('ending').textContent=data.mode==='Original'?'Reference':'Beat 4 · '+data.ending
  const current=data.controls
+ const depth=current.depth
+ const goal=requestDepth()
+ const state=depth<goal?'Lifting':depth>goal?'Returning':['Grounded','Drifting','Dreamlike','Weightless','Timeless'][Math.round(depth/25)]
+ $('phase').textContent=data.mode==='Original'?'Available in Layered mode':(!enabled&&!depth?'Music suspended in time':state+' · '+depth+'%')
+ document.body.classList.toggle('timeless',depth===100)
+ if(depth)$('ending').textContent='Suspension · '+depth+'%'
  const pending=Object.keys(target).some(k=>target[k]!==current[k]&&(data.mode!=='Original'||k==='Tempo'))
  $('live').textContent=current.Tempo+' BPM'+(pending?(current.Tempo!==target.Tempo&&((bar>=16&&bar<20)||bar>=28)?' · bridge hold':' · adjusting'):'')
  $('hint').textContent=data.excursion?'Bass excursion · '+data.excursion+'%':'Busyness adds notes. Movement sets their range.'
@@ -224,7 +266,7 @@ function draw(n){
  const lead=data.events.filter(e=>e.part==='guitar')
  $('guitar').parentElement.nextElementSibling.firstElementChild.textContent=lead.length?'Clean · '+lead.map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]).join(' → '):'Resting'
  $('keys').disabled=$('keysLevel').disabled=data.mode==='Original'
- $('keys').parentElement.nextElementSibling.firstElementChild.textContent=data.mode==='Original'?'Resting':data.excursion&&!data.independent?'Holding for bass':'Vintage · '+data.chord
+ $('keys').parentElement.nextElementSibling.firstElementChild.textContent=data.mode==='Original'?'Resting':depth===100?'Floating · '+data.chord:data.excursion&&!data.independent?'Holding for bass':'Vintage · '+data.chord
  $('congas').disabled=$('congasLevel').disabled=data.mode==='Original'
  groups.forEach((voices,j)=>{
   const cells=kitView.children[j].lastElementChild.children

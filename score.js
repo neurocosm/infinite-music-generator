@@ -318,3 +318,48 @@ function shapeEnding(bar,index,continuity){
  })
  bar.ending=shared?'Phrase break':changed.size?[...changed].join(' + ')+' rest':'Through'
 }
+
+// Only the audible layer changes. Bar numbers, harmony and tempo are untouched.
+export function depthAt(previous,target){
+ return previous==null?target:previous+Math.max(-25,Math.min(25,target-previous))
+}
+export function suspend(bar,index,depth,controls,parts){
+ if(!depth)return bar
+ const d=depth/100
+ const events=[]
+ for(const e of bar.events){
+  const pulse=e.part==='drums'||e.part==='congas'
+  const gain=(1-d)**(pulse?2:1.35)
+  if(gain>.001)events.push({...e,velocity:e.velocity*gain})
+ }
+ function random(salt){
+  const x=Math.sin((index+17)*12.9898+salt*78.233)*43758.5453
+  return x-Math.floor(x)
+ }
+ const color=controls.Mood/100,energy=controls.Energy/100
+ const chord=voicings[bar.chord]
+ const root=roots[bar.chord]
+ const room=.18+.36*color
+ function place(part,pitch,at,length,level,tone){
+  const step=Math.floor(at)
+  events.push({part,voice:'ambient',pitch,step,offset:at-step,durationSteps:length,
+   velocity:level*d,room,tone})
+ }
+ const low=parts.bass
+ place('bass',root,.3+3.8*random(1),8+low.Length*.054+random(2)*3,.39,.28)
+ const voices=2+Number(energy>.34)+Number(energy>.77)
+ for(let i=0;i<voices;i++){
+  const note=chord[(i+index)%4]+(i===0&&parts.keys.Voicing>60?12:0)
+  place('keys',note,random(i+4)*10.7,6+parts.keys.Sustain*.05+3*random(i+8),.175,parts.keys.Brightness/100)
+ }
+ if(random(15)<.38+parts.guitar.Busyness*.006+energy*.18){
+  const note=phrases[bar.chord][Math.floor(random(16)*4)]
+  place('guitar',note,2+random(17)*11,5+parts.guitar.Sustain*.05,.21,parts.guitar.Tone/100)
+ }
+ if(random(18)<energy*.6+parts.congas.Density*.003)
+  place('congas',chord[0]+12,random(19)*14,3.1,.105,.45)
+ if(random(20)<energy*.42+parts.drums.Density*.002)
+  place('drums',chord[2]+12,random(21)*15,5,.078,.7)
+ events.sort((a,b)=>a.step-b.step)
+ return {...bar,events}
+}

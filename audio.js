@@ -9,6 +9,7 @@ export function instrument(ctx,bus,active){
  const wave=ctx.createPeriodicWave(new Float32Array(5),new Float32Array([0,1,.48,.16,.06]))
  const piano=bus.keys && electricPiano(ctx,bus.keys,active)
  return (e,t,dt)=>{
+  if(e.voice==="ambient")return ambientVoice(ctx,bus,active,e,t,dt)
   if(e.part==="guitar")return guitarVoice(ctx,bus.guitar,active,e,t,dt)
   if(e.part==="keys")return piano(e,t,dt)
   if(!["kick","brush","bass"].includes(e.voice))return kit(ctx,bus[e.part],active,noise,e,t,dt)
@@ -208,6 +209,45 @@ function guitarVoice(ctx,out,active,e,t,dt){
  const src=ctx.createBufferSource()
  src.buffer=buffer
  src.connect(out)
+ active.add(src)
+ src.onended=()=>{active.delete(src);src.disconnect()}
+ src.start(t)
+}
+
+// Independent attack and release envelopes allow notes to overlap bar lines.
+// Two detuned partials and diffuse reflections create width without tempo echoes.
+export function cloud(e,dt,rate){
+ const seconds=e.durationSteps*dt
+ const count=Math.ceil(rate*seconds)
+ const channels=[0,1].map(()=>new Float32Array(count+Math.ceil(rate*.43)))
+ const w=2*Math.PI*440*2**((e.pitch-69)/12)/rate
+ const bell=e.part==='congas',bass=e.part==='bass',string=e.part==='guitar'
+ const attack=Math.min(seconds*.38,bell?.022:bass?.46:string?.75:1.05)
+ const ratio=bell?2.62:string?3.004:bass?2:2.008
+ for(let i=0;i<count;i++){
+  const t=i/rate,x=w*i
+  const env=Math.sin(Math.PI*.5*Math.min(1,t/attack))**2*
+   Math.cos(Math.PI*.5*Math.max(0,(t-attack)/(seconds-attack)))**2
+  const y=e.velocity*env*(.72*Math.sin(x)+.24*Math.sin(x*(bass?1.001:1.003))+
+    e.tone*.44*Math.sin(x*ratio)*Math.exp(-t*(bell?3:.85)))
+  channels[0][i]=y
+  channels[1][i]=y
+ }
+ if(!bass)for(let side=0;side<2;side++){
+  const a=channels[side]
+  for(const [n,delay] of [.047,.083,.157,.239,.371].entries()){
+   const lag=Math.floor(rate*(delay+side*.006))
+   for(let i=a.length-1;i>=lag;i--)a[i]+=a[i-lag]*e.room*(n%2?-.33:.34)
+  }
+ }
+ return channels
+}
+function ambientVoice(ctx,bus,active,e,t,dt){
+ const channels=cloud(e,dt,ctx.sampleRate)
+ const src=ctx.createBufferSource()
+ src.buffer=ctx.createBuffer(2,channels[0].length,ctx.sampleRate)
+ channels.forEach((a,i)=>src.buffer.getChannelData(i).set(a))
+ src.connect(bus[e.part])
  active.add(src)
  src.onended=()=>{active.delete(src);src.disconnect()}
  src.start(t)

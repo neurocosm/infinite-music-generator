@@ -1,6 +1,6 @@
 # Endless Music · Concept One
 
-**Browser-based generative ensemble · Manifest v0.3 · Milestone 03.1 · Flow**
+**Browser-based generative ensemble · Manifest v0.3 · Milestone 03.2 · Suspension**
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
@@ -9,6 +9,14 @@ Imagine a late set in a small lounge. The drummer and bassist settle into a two-
 Run `py -m http.server 8000` on Windows (or `python3 -m http.server 8000` elsewhere) in this folder. Open http://localhost:8000/ in Chrome and press Play. Click a track to mute it. Layered starts the electric piano immediately over drums, bass and congas at 72 BPM. Original recalls the first drums and bass prototype.
 
 Open http://localhost:8000/tests/ for an offline audio render. Look for PASS or inspect the developer console for failures. Listen through two loops, checking bars 19 and 31 and the restart. Try ten Play/Stop cycles. The remaining features below are planned. The values below are starting points for listening tests.
+
+## Pocket 03.2 · Suspension
+
+Choose Layered, press Play, then switch on Suspension. Depth moves by up to 25 points each new bar. Turn it off to recover the groove. Setting it before Play starts at the chosen depth. Reset globals switches it off. Original mode bypasses it.
+
+The audio clock keeps advancing through Pocket’s chord cycle. Pulse attacks fade faster than pitched notes. At full depth only loosely timed, overlapping synthesized tones remain. Bass supplies a soft foundation, keys spread the harmony, guitar swells above it and the percussion channels supply occasional resonant accents. At full depth the ambient score replaces regular patterns, so some performance sliders apply only to the rhythmic layer. Track levels and mutes affect both layers. Energy shapes density and Mood shapes reflections.
+
+Run `node tests/suspension.mjs` for score checks and a stereo render. An optional filename writes 44.1 kHz stereo float PCM. This experiment uses Pocket only.
 
 ## Pocket 03.1 · Continuity
 
