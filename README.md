@@ -1,3 +1,11 @@
+# Seven · AISME 05 · Musical memory
+
+Play Pocket in Layered mode with defaults. Follow the status near the arrangement selector. Bars 1–2 introduce the guitar phrase. Rhodes recalls it over the chord in bar 12 and toms pick up three accents in bar 13. The listening preview renders 16 bars with approximate drums and bass and no live piano reverb.
+
+The planner ranks up to eight original guitar phrases by length, interval variety, age, prior uses and seeded variation. After ten bars a phrase can return in a free turn. Retire it after two recalls or 40 bars. Each return records its parent and source bar. Map pitches to the current chord within MIDI 64–79. Fit longer lines into one bar, stretch short fragments, and shift the tom figure as a unit to avoid bass, kick and snare attacks. Skip it if no space exists. Interaction zero disables the feature. This experiment is limited to Pocket and resets between songs.
+
+Run node tests/memory.mjs for the Stage 05 checks and node standalone.mjs to rebuild the single page. Earlier listening guides describe their respective versions.
+
 # Seven · AISME 04 · Musical Intention
 
 Start Pocket in Layered mode with default settings. Watch the status beside the arrangement selector. Guitar initiates using an existing two-note gesture. Keys can answer immediately in the next bar, wait an extra bar, or decline. During a wait or reply, guitar leaves space. A second, softer answer develops the interval over the new chord. Piano then settles back into accompaniment. The duo waits at least two full bars before another invitation. Ordinary accompaniment continues throughout.

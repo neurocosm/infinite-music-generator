@@ -221,3 +221,88 @@ export function intend(state,bar,ctx){
  return commit('initiate','guitar',{phase:'wait',due,source,opening,
   drop:!opening&&draw('drop')<.35*(1-amount)})
 }
+
+// Stage 05. Keep original guitar phrases separate from the short recognition
+// cache. Recalled events never become parents of new recollections.
+export function variation(source,kind,chord){
+ let notes=source.notes.slice(0,['fragment','stretch'].includes(kind)?2:4)
+ if(kind==='retrograde')notes.reverse()
+ const pool=[...new Set(voicings[chord].flatMap(p=>[p-12,p,p+12,p+24]).filter(p=>p>=64&&p<=79))]
+ const span=Math.abs(notes.at(-1).onset-notes[0].onset)
+ const scale=Math.min(12/span,kind==='stretch'?1.5:1)
+ const line=[]
+ for(const n of notes){
+  const step=2+Math.round(Math.abs(n.onset-notes[0].onset)*scale)
+  if(step<=line.at(-1)?.step)return []
+  const delta=(n.semitones-notes[0].semitones)*(kind==='invert'?-1:1)
+  const target=(line[0]?.pitch??69)+delta
+  const pitch=pool.slice().sort((a,b)=>Math.abs(a-target)-Math.abs(b-target))[0]
+  if(!pitch)return []
+  line.push({pitch,step,accent:n.accent})
+ }
+ return line
+}
+
+export function recallPhrase(state,bar,ctx){
+ const {index,songId}=ctx
+ if(index<=state.last)return {state,bar}
+ const normal=intend(state,bar,ctx)
+ const entry=normal.state.history.at(-1)
+ const active=entry.eligible
+ if(songId!==0||ctx.closing||bar.mode!=='Layered'||bar.controls.depth||
+    !bar.controls.Interaction||!active.includes('guitar')||!active.includes('keys')){
+  return {...normal,state:{...normal.state,memory:[],echo:null}}
+ }
+ let bank=(state.memory??[]).filter(m=>index-m.end<=40&&m.uses<2)
+ let next=state.nextRecall??11
+ const free=!bar.excursion&&bar.ending!=='Phrase break'&&entry.intent.action==='support'
+ const echo=state.echo
+ function play(events,action,lead,reply,pending=null){
+  events.sort((a,b)=>a.step-b.step)
+  const result=observe(state,{...bar,events},{...ctx,reply})
+  result.state.history.at(-1).intent={action,lead,origin:reply.origin,kind:reply.kind}
+  Object.assign(result.state,{memory:bank,nextRecall:next,echo:pending,turn:{phase:'cool',until:index+4}})
+  return result
+ }
+ if(free&&echo?.due===index&&active.includes('drums')&&!bar.ending.includes('drum')&&
+    !bar.events.some(e=>e.voice==='tom')){
+  const occupied=new Set(bar.events.filter(e=>e.part==='bass'||['kick','snare'].includes(e.voice)).map(e=>e.step))
+  const accents=echo.line.slice().sort((a,b)=>b.accent-a.accent).slice(0,3).sort((a,b)=>a.step-b.step)
+  for(const shift of [0,1,-1,-2]){
+   const hits=accents.map((n,i)=>({part:'drums',voice:'tom',step:n.step+shift,
+    hz:[174,141,113][i],velocity:.34*n.accent,offset:.015,durationSteps:.94}))
+   if(hits.some(h=>h.step<1||h.step>14||occupied.has(h.step)))continue
+   return play([...bar.events,...hits],'echo','drums',{...echo.reply,kind:'accents',parent:echo.reply.id,id:'tom/'+index})
+  }
+ }
+ const chord=bar.events.filter(e=>e.voice==='tine'&&e.step===0)
+ if(free&&!state.turn?.source&&(!state.turn||state.turn.phase==='cool'&&index>=state.turn.until)&&
+    index>=next&&chord.length>=3&&!bar.ending.includes('keys')&&
+    drawFor(state.seed,0,index,'keys','recall')<bar.controls.Interaction/50){
+  const score=m=>m.notes.length+new Set(m.intervals).size+Math.max(...m.intervals.map(Math.abs))*.1-
+   m.uses*2-(index-m.end)*.04+drawFor(state.seed,0,index,m.id,'salience')
+  const source=bank.filter(m=>index-m.end>=10).sort((a,b)=>score(b)-score(a))[0]
+  if(source){
+   const kinds=['transpose','fragment','invert','retrograde','stretch']
+   const kind=index===11?'transpose':kinds[Math.floor(drawFor(state.seed,0,index,'keys','shape')*5)]
+   const line=variation(source,kind,bar.chord)
+   if(line.length){
+    const events=bar.events.filter(e=>e.part!=='guitar'&&(e.part!=='keys'||chord.slice(0,2).includes(e)))
+    for(const n of line)events.push({...chord.at(-1),step:n.step,pitch:n.pitch,offset:.025,
+     velocity:.31*n.accent,durationSteps:Math.min(2.5,15.8-n.step)})
+    bank=bank.map(m=>m===source?{...m,uses:m.uses+1}:m).filter(m=>m.uses<2)
+    next=index+9
+    const reply={id:'keys/'+index,parent:source.id,origin:source.start+1,kind,line}
+    return play(events,'recall','keys',reply,active.includes('drums')?{due:index+1,line,reply}:null)
+   }
+  }
+ }
+ const prev=state.history.at(-1)
+ if(prev&&!prev.controls.depth&&!prev.reply&&!entry.reply&&prev.controls.Interaction&&
+    !bar.excursion&&index>(bank.at(-1)?.end??-2)+1){
+  const m=extractMotif([prev,entry],'guitar')
+  if(m?.notes.length>=3&&m.intervals.some(Boolean))bank=[...bank.slice(-7),{...m,uses:0}]
+ }
+ Object.assign(normal.state,{memory:bank,nextRecall:next,echo:null})
+ return normal
+}

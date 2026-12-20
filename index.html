@@ -171,7 +171,7 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <footer><span role="status" id="status">Ready</span><span>4/4 · Seven</span></footer>
 </main>
 <script type="module">
-import {renderPlan,beginPerformance,intend} from './improv.js'
+import {renderPlan,beginPerformance,recallPhrase} from './improv.js'
 import {library,playVoice} from './voices.js'
 import {songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
 import {instrument} from './audio.js'
@@ -360,7 +360,7 @@ function observeCommittedBar(s,index,bar){
  const mix={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
   level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
  }]))}
- const result=intend(s.performance,bar,{songId,index,settings,mix,closing:!!s.closing})
+ const result=recallPhrase(s.performance,bar,{songId,index,settings,mix,closing:!!s.closing})
  s.performance=result.state
  result.bar.intent=result.state.history.at(-1).intent
  return result.bar
@@ -372,7 +372,8 @@ function draw(n){
  const data=session?.bars.get(index)??arrange(index)
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
  $('ending').textContent=data.mode==='Original'?'Reference':'Beat 4 · '+data.ending
- if(data.intent&&data.intent.action!=="support")$("cue").textContent=({initiate:"Guitar asks",rest:"Leaving space",answer:"Keys answer",develop:"Keys develop",resolve:"Settling"})[data.intent.action]
+ if(data.intent?.origin)$("cue").textContent=(data.intent.action==="echo"?"Toms echo":"Rhodes · "+data.intent.kind)+" · bar "+data.intent.origin
+ else if(data.intent&&data.intent.action!=="support")$("cue").textContent=({initiate:"Guitar asks",rest:"Leaving space",answer:"Keys answer",develop:"Keys develop",resolve:"Settling"})[data.intent.action]
  const current=data.controls
  const depth=current.depth
  const goal=requestDepth()
