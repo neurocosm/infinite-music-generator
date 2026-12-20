@@ -1,4 +1,4 @@
-name: Publish Pocket
+name: Publish Endless Music
 on:
   push:
     branches: [main]
@@ -6,16 +6,16 @@ on:
 permissions: {}
 jobs:
   baseline:
-    if: github.sha == github.event.after && github.event.before == '3e5dc95ff5917a0908f29883a1c863a0e29e32c3'
+    if: github.sha == github.event.after && github.event.before == '5fcefdbab3917e9ab9a91a1ef9bf40fa5d39f25d'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Tag tested Flow baseline
+      - name: Tag Seven v0.4.3
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.3.1 -f sha=3e5dc95ff5917a0908f29883a1c863a0e29e32c3
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.4.3 -f sha="$GITHUB_SHA"
   pages:
     runs-on: ubuntu-latest
     permissions:
@@ -38,3 +38,18 @@ jobs:
           path: public
       - id: deploy
         uses: actions/deploy-pages@v4
+
+      - name: Verify deployed player and audio modules
+        env:
+          SITE: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          for file in index.html audio.js voices.js score.js; do
+            for attempt in {1..8}; do
+              if curl -fsSL --max-time 15 "${SITE%/}/$file?v=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/live" && cmp -s "$file" "$RUNNER_TEMP/live"; then
+                echo "Verified $file"
+                break
+              fi
+              if [ "$attempt" = 8 ]; then exit 1; fi
+              sleep 5
+            done
+          done
