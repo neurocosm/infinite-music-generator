@@ -24,7 +24,7 @@ export function drawFor(seed,songId,index,player,decision){
 }
 
 export function beginPerformance(songId,seed=1986){
- return {songId,seed,last:-1,history:[]}
+ return {songId,seed,last:-1,history:[],motifs:[]}
 }
 
 export function observe(state,bar,context){
@@ -39,9 +39,91 @@ export function observe(state,bar,context){
  const choices=Object.fromEntries(eligible.map(id=>[id,drawFor(state.seed,songId,index,id,'initiative')]))
  const entry=structuredClone({songId,index,closing,mode:bar.mode,controls:bar.controls,
   settings:context.settings,mix,eligible,choices,chord:bar.chord,key:bar.key,events:bar.events})
- return {bar,state:{...state,last:index,history:[...state.history.slice(-63),entry]}}
+ const motifs=recognize(state,entry)
+ return {bar,state:{...state,motifs,last:index,history:[...state.history.slice(-63),entry]}}
 }
 
 export function replay(entry){
  return renderPlan(structuredClone(entry))
+}
+
+// Stage 02 reads score events, never microphone input. Timing is measured in
+// sixteenths. Only matching uses the grid. The original offsets are retained.
+function canRead(entry,part){
+ return entry && entry.mode==='Layered' && !entry.closing &&
+  entry.controls.depth!==100 && entry.eligible.includes(part)
+}
+
+export function extractMotif(entries,part){
+ if(!entries.length||entries.some((e,i)=>!canRead(e,part)||
+  e.songId!==entries[0].songId||e.index!==entries[0].index+i))return null
+ const hits=[]
+ for(const entry of entries){
+  const byStep=new Map()
+  for(const e of entry.events){
+   if(e.part!==part||e.voice==='ambient'||!(e.velocity>0)||!(e.durationSteps>0))continue
+   const prev=byStep.get(e.step)
+   // Take the top note of a chord or strongest simultaneous drum hit.
+   if(!prev||(Number.isFinite(e.pitch)?e.pitch>prev.pitch:e.velocity>prev.velocity))byStep.set(e.step,e)
+  }
+  if(!byStep.size)return null
+  for(const e of [...byStep.values()].sort((a,b)=>a.step-b.step)){
+   hits.push({at:16*(entry.index-entries[0].index)+e.step,chord:entry.chord,event:e})
+  }
+ }
+ if(hits.length<2)return null
+ const first=hits[0],peak=Math.max(...hits.map(h=>h.event.velocity))
+ const notes=hits.slice(0,8).map(({at,chord,event})=>{
+  const {step,pitch,...articulation}=event
+  return {onset:at-first.at,semitones:Number.isFinite(pitch)?pitch-first.event.pitch:null,
+   accent:event.velocity/peak,chord,articulation}
+ })
+ const intervals=notes.slice(1).map((n,i)=>n.semitones===null?null:n.semitones-notes[i].semitones)
+ const contour=intervals.map(n=>n===null?'·':n>0?'↑':n<0?'↓':'→').join('')
+ const start=entries[0].index,end=entries.at(-1).index
+ const last=intervals.at(-1)
+ return {id:[entries[0].songId,part,start,end,first.at].join('/'),part,start,end,
+  step:first.at,pitch:first.event.pitch??null,sourceChord:first.chord,notes,intervals,contour,
+  rhythm:notes.map(n=>n.onset).join('-'),gesture:last>0?'possible question':last<0?'possible answer':'neutral'}
+}
+
+export function restoreMotif(m){
+ return m.notes.map(n=>{
+  const at=m.step+n.onset
+  const event={...n.articulation,step:at%16}
+  if(n.semitones!==null)event.pitch=m.pitch+n.semitones
+  return {index:m.start+Math.floor(at/16),event}
+ })
+}
+
+export function matchMotif(a,b){
+ if(a.rhythm!==b.rhythm)return null
+ // Two-note fragments are retained as cues, never claimed as strong repeats.
+ if(a.notes.length<3||a.pitch===null||b.pitch===null)return 'rhythm'
+ if(a.intervals.every((v,i)=>v===b.intervals[i]))return 'intervals'
+ return a.contour===b.contour?'contour':'rhythm'
+}
+
+function recognize(state,entry){
+ const bank=state.motifs.slice()
+ const previous=state.history.at(-1)
+ for(const part of ['drums','congas','bass','handpan','flute','keys','guitar']){
+  if(!canRead(entry,part))continue
+  const single=extractMotif([entry],part)
+  let motif=single
+  if(!single||single.notes.length<3){
+   const pair=previous&&extractMotif([previous,entry],part)
+   if(pair&&pair.notes.length>=3)motif=pair
+  }
+  if(!motif)continue
+  const rank={rhythm:1,contour:2,intervals:3}
+  for(let i=bank.length-1;i>=0;i--){
+   const older=bank[i]
+   if(older.end>=motif.start)continue
+   const kind=matchMotif(older,motif)
+   if(kind&&rank[kind]>(rank[motif.match?.kind]||0))motif.match={id:older.id,kind}
+  }
+  bank.push(motif)
+ }
+ return bank.slice(-16)
 }

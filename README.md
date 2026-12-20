@@ -1,3 +1,13 @@
+# Seven · AISME 02 · Musical Recognition
+
+This development version analyzes the scheduled score locally. It produces no new notes. A match is evidence of similar musical structure. It cannot establish musical intention or tell whether the listener heard the phrase.
+
+At each bar commit, the recognizer looks at eligible tracks, omitting zero-velocity notes, full Suspension, ambient events, Original mode and closing bars. Guitar, bass, flute, handpan and the top of piano chords provide melodic lines. Drums and congas provide attack rhythms. For simultaneous strikes the strongest hit represents that step.
+
+It keeps up to eight attacks per candidate and sixteen recent candidates per performance. It considers a second adjacent bar for sparse lines. Each record includes source ID, chord, timing, relative pitch, accents and articulation. Match priority is exact intervals, shared contour, then rhythm only. The comparison uses relative sixteenth positions and ignores microtiming. Reconstruction restores the offsets. Two-note candidates count as rhythm cues only. Rising or falling endings receive tentative question or answer labels. No response is scheduled yet.
+
+In the debugger, examine session.performance.motifs after the second bar is committed. Run `node tests/recognition.mjs` for the extraction checks. An optional filename writes a 20-second mono float32 clip at 44.1 kHz. Pocket bars 1–2 contain B4, D5, E5, D5 at relative sixteenths 0, 6, 13 and 19. Listen to the guitar, tap the rhythm, then compare with the combined pass. Ignore the softer echo repeats.
+
 # Seven · AISME 01 · Awareness
 
 Development branch for [issue #3](https://github.com/neurocosm/infinite-music-generator/issues/3). This stage makes no musical or interface changes. It records what the scheduler planned, including silent tracks. It cannot tell which samples actually reached the speakers or whether a listener liked a phrase.
