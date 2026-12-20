@@ -1,3 +1,17 @@
+# Seven · AISME 01 · Awareness
+
+Development branch for [issue #3](https://github.com/neurocosm/infinite-music-generator/issues/3). This stage makes no musical or interface changes. It records what the scheduler planned, including silent tracks. It cannot tell which samples actually reached the speakers or whether a listener liked a phrase.
+
+Each playback session owns one history. Only the scheduling queue commits a bar. Display and preview calls remain read-only. Look at `session.performance.history` at a debugger breakpoint in the queue to inspect the last 64 plans. Stop and song changes discard session state. Nothing is uploaded or persisted.
+
+Each entry includes the zero-based absolute song bar, harmony, event list, effective conductor values, instrument settings, closing flag, mix, eligible players and deterministic initiative draws. Eligibility uses mixer settings at commit time. Later volume changes do not revise that snapshot. The default seed is 1986. Stage 01 draws do not alter the notes or select the next song.
+
+Run with Node 24 from this directory.
+
+- `node tests/awareness.mjs` compares 32 bars per song against SHA-256 fingerprints of the full serialized plans from v0.4.3, commit 1878906. These fixtures are frozen. It also exercises replay, independent draws and history eviction.
+- `node standalone.mjs` builds the standalone test file. Compare the same eight bars of Pocket against the published version, with identical settings. Listen through a stop and restart. Record listening results separately.
+- `replay(entry)` reconstructs the scheduled score from the applied inputs. It does not render audio. A changed seed should affect only the logged draws until later stages.
+
 # Endless Music · Seven · 04.2 / 04.3
 
 Run `py -m http.server 8000` on Windows or `python3 -m http.server 8000` elsewhere. Open http://localhost:8000/ in Chrome. The standalone HTML edition also runs directly.

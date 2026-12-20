@@ -171,8 +171,9 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <footer><span role="status" id="status">Ready</span><span>4/4 · Seven</span></footer>
 </main>
 <script type="module">
-import {library,orchestrate,playVoice} from './voices.js'
-import {songs,scoreSong,transitionAt,nextSong,voicings,plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble,neutral,advance,conduct,guitarDefaults,suspend,depthAt} from './score.js'
+import {renderPlan,beginPerformance,observe} from './improv.js'
+import {library,playVoice} from './voices.js'
+import {songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
@@ -353,16 +354,15 @@ function arrange(index,previous,closing=false){
  const mode=$('mode').value
  const controls=advance(songId?index%16:index,previous,target)
  controls.depth=mode==='Original'?0:depthAt(previous?.depth,requestDepth())
- const bar=mode==='Original'?plan(closing?0:index):scoreSong(songId,index,settings,controls,closing)
- if(mode!=='Original')orchestrate(bar,index,controls,settings,voicings[bar.chord])
- if(closing){
-  bar.events=bar.events.filter(e=>e.voice==='ambient'||e.step<3)
-  if(songId===3||songId===5){
-   bar.events=bar.events.filter(e=>e.part!=='frame')
-  }
-  bar.ending='Resolution'
- }
- return {...bar,controls,mode,signature:JSON.stringify(settings)}
+ return renderPlan({songId,index,settings,controls,mode,closing})
+}
+function observeCommittedBar(s,index,bar){
+ const mix={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
+  level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
+ }]))}
+ const result=observe(s.performance,bar,{songId,index,settings,mix,closing:!!s.closing})
+ s.performance=result.state
+ return result.bar
 }
 function draw(n){
  if(last===n)return
@@ -450,7 +450,7 @@ function stop(message='Stopped',fade=.04,keep=false){
 $('stop').onclick=()=>stop()
 $('play').onclick=async()=>{
  if(session)return
- const s=session={active:new Set(),bars:new Map()}
+ const s=session={active:new Set(),bars:new Map(),performance:beginPerformance(songId),commit:observeCommittedBar}
  $('play').disabled=true
  $('stop').disabled=false
  $('status').textContent='Starting'
@@ -502,7 +502,8 @@ $('play').onclick=async()=>{
     const index=Math.floor(next/16)
     if(next%16===0){
      if(s.boundary?.(index,start))return
-     const data=arrange(index,previous,s.closing)
+     const planned=arrange(index,previous,s.closing)
+     const data=s.commit(s,index,planned)
      previous=data.controls
      dt=stepTime(previous.Tempo)
      s.bars.set(index,{...data,start,dt})

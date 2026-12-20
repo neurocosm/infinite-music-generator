@@ -32,7 +32,7 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - run: mkdir public && cp index.html score.js audio.js voices.js public/
+      - run: mkdir public && cp index.html score.js audio.js voices.js improv.js public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
@@ -43,7 +43,7 @@ jobs:
         env:
           SITE: ${{ steps.deploy.outputs.page_url }}
         run: |
-          for file in index.html audio.js voices.js score.js; do
+          for file in index.html audio.js voices.js score.js improv.js; do
             for attempt in {1..8}; do
               if curl -fsSL --max-time 15 "${SITE%/}/$file?v=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/live" && cmp -s "$file" "$RUNNER_TEMP/live"; then
                 echo "Verified $file"
