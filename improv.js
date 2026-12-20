@@ -37,14 +37,16 @@ export function observe(state,bar,context){
   return mix.master>0&&t.level>0&&t.audible
  })
  const choices=Object.fromEntries(eligible.map(id=>[id,drawFor(state.seed,songId,index,id,'initiative')]))
- const entry=structuredClone({songId,index,closing,mode:bar.mode,controls:bar.controls,
+ const entry=structuredClone({reply:context.reply??null,songId,index,closing,mode:bar.mode,controls:bar.controls,
   settings:context.settings,mix,eligible,choices,chord:bar.chord,key:bar.key,events:bar.events})
  const motifs=recognize(state,entry)
  return {bar,state:{...state,motifs,last:index,history:[...state.history.slice(-63),entry]}}
 }
 
 export function replay(entry){
- return renderPlan(structuredClone(entry))
+ const plan=renderPlan(structuredClone(entry))
+ if(entry.reply)plan.events=structuredClone(entry.events)
+ return plan
 }
 
 // Stage 02 reads score events, never microphone input. Timing is measured in
@@ -126,4 +128,44 @@ function recognize(state,entry){
   bank.push(motif)
  }
  return bank.slice(-16)
+}
+
+// Stage 03. One exchange per Pocket start. Keep the chart and all other voices.
+export function answerOnce(state,bar,context,variant='answer'){
+ const {index,songId,closing,mix}=context
+ const pass=()=>({bar,reply:null})
+ if(!state||variant==='off'||songId!==0||index<4||index>5||
+    state.last!==index-1||closing||bar.mode!=='Layered'||bar.controls.depth||
+    bar.excursion||bar.ending==='Phrase break'||bar.ending.includes('keys')||
+    mix.master<=0||!mix.tracks.keys?.audible||!(mix.tracks.keys.level>0))return pass()
+ const history=state.history.filter(h=>h.index>=2&&h.index<=3)
+ if(history.length!==2)return pass()
+ const source=extractMotif(history,"guitar")??extractMotif(history.slice(0,1),"guitar")
+ if(!source||!source.intervals[0]||history.some(h=>h.controls.depth||!canRead(h,'guitar')))return pass()
+ if(index===5&&!state.history.at(-1).reply)return pass()
+ const keys=bar.events.filter(e=>e.voice==='tine'&&e.step===0)
+ if(keys.length<3)return pass()
+ const gap=source.notes[1].onset
+ if(gap<2||gap>9)return pass()
+ const from=source.intervals[0]
+ const pool=voicings[bar.chord].flatMap(n=>[n,n+12]).filter(n=>n>=64&&n<=79)
+ const pairs=pool.flatMap(a=>pool.map(b=>[a,b])).filter(([a,b])=>Math.sign(b-a)===Math.sign(from))
+ if(!pairs.length)return pass()
+ const cost=([a,b])=>Math.abs(b-a-from)*20+Math.abs(a-(index===4?71:67))
+ const pair=pairs.sort((a,b)=>cost(a)-cost(b))[0]
+ const start=index===4?3:1
+ const times=variant==='control'?[start,start+(gap===3?5:3)]:[start,start+gap]
+ if(variant==='control')pair.reverse()
+ const remove=new Set(keys.slice(-2))
+ const events=bar.events.filter(e=>!remove.has(e))
+ const responses=times.map((step,j)=>({...keys[j],step,pitch:pair[j],offset:.035,
+  velocity:.28*source.notes[j].accent*(index===5?.85:1),durationSteps:Math.min(2.6,15-step)}))
+ events.push(...responses)
+ events.sort((a,b)=>a.step-b.step)
+ return {bar:{...bar,events},reply:{sourceId:source.id,variant,steps:times,pitches:pair}}
+}
+
+export function converse(state,bar,context,variant='answer'){
+ const {bar:score,reply}=answerOnce(state,bar,context,variant)
+ return observe(state,score,{...context,reply})
 }

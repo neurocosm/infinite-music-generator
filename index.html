@@ -123,7 +123,7 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 @media(max-width:540px){.options label{flex-basis:42%}.options select{min-width:0}#album{padding:12px}}
 </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>04.2 / Seven</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span> AISME 03 · Conversation</span></header>
 <article>
 <section id="album">
 <div class="picker"><button id="prev" aria-label="Previous composition">◀</button><select aria-label="Composition" id="song"></select><button id="next" aria-label="Next composition">▶</button></div>
@@ -171,7 +171,7 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <footer><span role="status" id="status">Ready</span><span>4/4 · Seven</span></footer>
 </main>
 <script type="module">
-import {renderPlan,beginPerformance,observe} from './improv.js'
+import {renderPlan,beginPerformance,converse} from './improv.js'
 import {library,playVoice} from './voices.js'
 import {songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
 import {instrument} from './audio.js'
@@ -360,7 +360,7 @@ function observeCommittedBar(s,index,bar){
  const mix={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
   level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
  }]))}
- const result=observe(s.performance,bar,{songId,index,settings,mix,closing:!!s.closing})
+ const result=converse(s.performance,bar,{songId,index,settings,mix,closing:!!s.closing})
  s.performance=result.state
  return result.bar
 }

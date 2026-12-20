@@ -1,3 +1,13 @@
+# Seven · AISME 03 · Answer once
+
+Open the standalone build and start Pocket in Layered mode with the default mix. The first eight bars take about 27 seconds. Listen first for the guitar around seconds 8–9, then for the electric piano during seconds 14–19. The exchange happens once per start. Stop and Play reset it.
+
+The planner reads the eligible guitar score in bars 3–4, including the rest in bar 4. Two notes from each piano downbeat in bars 5–6 are reassigned to form an answer. Other tracks are unchanged. The reply is suppressed when the required players are unavailable at their respective turns, during bass excursions, protected rests, closing and Suspension. The response is a fixed experiment using the first usable interval and onset spacing. It does not yet choose when to converse freely.
+
+Run `node tests/conversation.mjs` and `node tests/listen.mjs preview-` with Node 24. The latter writes two mono 32 kHz float PCM files. The offline comparison uses the app's piano, guitar and conga synthesis and approximate drum and bass rendering, without the live piano reverb. The two clips have equal note counts and matched gain. Keep the listening verdict separate from the automated checks.
+
+## Previous milestones
+
 # Seven · AISME 02 · Musical Recognition
 
 This development version analyzes the scheduled score locally. It produces no new notes. A match is evidence of similar musical structure. It cannot establish musical intention or tell whether the listener heard the phrase.
