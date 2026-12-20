@@ -45,7 +45,7 @@ export function observe(state,bar,context){
 
 export function replay(entry){
  const plan=renderPlan(structuredClone(entry))
- if(entry.reply)plan.events=structuredClone(entry.events)
+ if(entry.reply||entry.intent)plan.events=structuredClone(entry.events)
  return plan
 }
 
@@ -143,6 +143,12 @@ export function answerOnce(state,bar,context,variant='answer'){
  const source=extractMotif(history,"guitar")??extractMotif(history.slice(0,1),"guitar")
  if(!source||!source.intervals[0]||history.some(h=>h.controls.depth||!canRead(h,'guitar')))return pass()
  if(index===5&&!state.history.at(-1).reply)return pass()
+ return phraseReply(bar,source,index===5,variant)
+}
+
+function phraseReply(bar,source,develop,variant){
+ const pass=()=>({bar,reply:null})
+ const index=develop?5:4
  const keys=bar.events.filter(e=>e.voice==='tine'&&e.step===0)
  if(keys.length<3)return pass()
  const gap=source.notes[1].onset
@@ -168,4 +174,50 @@ export function answerOnce(state,bar,context,variant='answer'){
 export function converse(state,bar,context,variant='answer'){
  const {bar:score,reply}=answerOnce(state,bar,context,variant)
  return observe(state,score,{...context,reply})
+}
+
+// Stage 04. Only an original guitar figure can open a conversation.
+// Each transition consumes one committed bar, including the silent turns.
+export function intend(state,bar,ctx){
+ const {index,songId,mix,closing}=ctx
+ if(index<=state.last)return {state,bar}
+ const draw=name=>drawFor(state.seed,songId,index,'duo',name)
+ const amount=bar.controls.Interaction/100
+ const ready=songId===0&&bar.mode==='Layered'&&!bar.controls.depth&&!closing&&
+  amount>0&&!bar.excursion&&bar.ending!=='Phrase break'&&mix.master>0&&
+  ['keys','guitar'].every(p=>mix.tracks[p]?.audible&&mix.tracks[p].level>0)
+ const prior=state.last===index-1?state.turn:null
+ function commit(action,lead,next,events=bar.events,reply=null){
+  const result=observe(state,{...bar,events},{...ctx,reply})
+  result.state.turn=next
+  result.state.history.at(-1).intent={action,lead}
+  return result
+ }
+ const cool=()=>({phase:'cool',until:index+3+Math.floor(draw('cool')*4)})
+ const support=next=>commit('support',null,next)
+ if(!ready)return support(prior?.phase==='cool'?prior:prior?cool():null)
+ if(prior?.phase==='cool'&&index<prior.until)return support(prior)
+ const quiet=e=>e.part!=='guitar'
+ if(prior?.phase==='wait'&&index<prior.due)
+  return commit('rest',null,prior,bar.events.filter(quiet))
+ if(prior?.phase==='wait'||prior?.phase==='develop'){
+  const developing=prior.phase==='develop'
+  if(bar.ending.includes('keys')||(!developing&&prior.drop))return support(cool())
+  const result=phraseReply(bar,prior.source,developing,'answer')
+  if(!result.reply)return support(cool())
+  const more=!developing&&(prior.opening||draw('extend')<amount*.85)
+  const next=more?{phase:'develop',source:prior.source}:{phase:'resolve'}
+  return commit(developing?'develop':'answer','keys',next,result.bar.events.filter(quiet),result.reply)
+ }
+ if(prior?.phase==='resolve'){
+  // Return to the written harmony with a lighter piano attack.
+  return commit('resolve',null,cool(),bar.events.map(e=>e.part==='keys'?{...e,velocity:e.velocity*.78}:e))
+ }
+ const opening=index===2&&amount>=.5
+ if(index<2||(!opening&&draw('ask')>=amount*.95))return support(null)
+ const source=extractMotif([{...bar,index,songId,eligible:['guitar']}],'guitar')
+ if(!source?.intervals[0]||source.notes[1].onset<2||source.notes[1].onset>9)return support(null)
+ const due=index+(opening||draw('delay')<.58?2:1)
+ return commit('initiate','guitar',{phase:'wait',due,source,opening,
+  drop:!opening&&draw('drop')<.35*(1-amount)})
 }

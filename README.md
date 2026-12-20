@@ -1,3 +1,13 @@
+# Seven · AISME 04 · Musical Intention
+
+Start Pocket in Layered mode with default settings. Watch the status beside the arrangement selector. Guitar initiates using an existing two-note gesture. Keys can answer immediately in the next bar, wait an extra bar, or decline. During a wait or reply, guitar leaves space. A second, softer answer develops the interval over the new chord. Piano then settles back into accompaniment. The duo waits at least two full bars before another invitation. Ordinary accompaniment continues throughout.
+
+Interaction controls the likelihood of invitations and follow-ups. Zero bypasses the exchange when the applied value reaches zero. At 50 or above, the opening invitation is favored in bar 3. Decisions repeat with the same seed and settings. Mutes, zero levels, excursions, phrase breaks, closing, Original and Suspension cancel pending dialogue. Only Pocket uses this experiment. Roles are currently guitar to keys. SHAPE automation remains future work.
+
+Listen for the opening in bars 3–7, an unanswered gesture in bar 14, and the pause between bars 22 and 24. The 90-second offline sample uses approximate drums and bass and omits live piano reverb. Run node tests/intention.mjs for deterministic traces, role exclusivity, cooldown, replay and cancellation checks. The Stage 03 comparison remains available in tests/conversation.mjs.
+
+## Earlier experiments
+
 # Seven · AISME 03 · Answer once
 
 Open the standalone build and start Pocket in Layered mode with the default mix. The first eight bars take about 27 seconds. Listen first for the guitar around seconds 8–9, then for the electric piano during seconds 14–19. The exchange happens once per start. Stop and Play reset it.

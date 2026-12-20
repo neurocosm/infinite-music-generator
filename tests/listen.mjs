@@ -25,11 +25,12 @@ function sample(e,dt){
  }
  return [a,a]
 }
-function preview(variant){
+export function preview(variant,bars=exchange(variant).bars){
+ const frames=Math.ceil(rate*bars.length*240/72)
  const out=new Float32Array(frames)
  seed=77
  const dt=15/72
- for(const [i,bar] of exchange(variant).bars.entries()){
+ for(const [i,bar] of bars.entries()){
   for(const e of bar.events){
    const offset=Math.round((16*i+e.step+(e.offset||0))*dt*rate)
    const a=sample(e,dt)[0]
@@ -41,7 +42,7 @@ function preview(variant){
  }
  return out
 }
-if(process.argv[2]){
+if(process.argv[2]&&process.argv[1].endsWith("listen.mjs")){
  const clips=[preview('control'),preview('answer')]
  const top=Math.max(...clips.map(a=>a.reduce((peak,y)=>Math.max(peak,Math.abs(y)),0)))
  if(!Number.isFinite(top)||top===0)throw Error('Invalid render')
