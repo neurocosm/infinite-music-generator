@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • Pocket • Suspension</title>
+<title>Endless Music • Pocket • Studio</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -98,9 +98,20 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 .timeless #beats,.timeless #bar{visibility:hidden}
 .timeless b.now{outline:none}
 @media(max-width:640px){#depthBox:not([hidden]){margin:0}}
+#rack{background:#13272b}
+#rack header,#rack small{width:100%}
+#presets{display:flex;gap:6px;flex-wrap:wrap}
+#presets button,.strip button{width:auto;padding:0 12px}
+.strip .solo[aria-pressed=true]{background:#f7c474;color:#14242a;opacity:1;text-decoration:none}
+.strip button{min-height:38px;font-size:13px}
+#rack .row{color:#badfbd}
+#rack .row button{font-size:13px}
+#rack small{line-height:1.6}
+#tabs{flex-wrap:wrap}
+@media(max-width:560px){.strip{gap:4px}.strip span{width:100%}#rack .row button{width:92px}}
 </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>03.2 / Suspension</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span>04.0 / Instruments</span></header>
 <article>
 <section id="hero">
 <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true" id="waves"></svg>
@@ -121,6 +132,10 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <div class="row" style="color:#b8abff"><button id="keys" aria-label="Mute keys" aria-pressed="false">Keys</button><div class="grid"></div></div>
 <div class="row" style="color:#f6a4b5"><button id="guitar" aria-label="Mute guitar" aria-pressed="false">Guitar</button><div class="grid"></div></div>
 </section>
+<section id="rack"><header>Instrument library</header>
+<div id="presets"><button id="home">Pocket</button><button id="water">Still Water · preview</button><button id="clear">Clear solos</button></div>
+<small>Tap a name to mute or enable · Solo isolates a track</small>
+</section>
 <div id="editor"><small>Shape</small><div id="tabs"></div></div>
 <section id="panel"></section>
 <div id="phrase"><button id="jazz">Mellow jazz</button><span id="hint">Busyness adds notes. Movement sets their range.</span></div>
@@ -131,7 +146,8 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <footer><span role="status" id="status">Ready</span><span>4/4 · C–G–C</span></footer>
 </main>
 <script type="module">
-import {plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble,neutral,advance,conduct,guitarDefaults,suspend,depthAt} from './score.js'
+import {library,orchestrate,playVoice} from './voices.js'
+import {voicings,plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble,neutral,advance,conduct,guitarDefaults,suspend,depthAt} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
@@ -178,18 +194,50 @@ const registry={
  congas:{title:'Congas',level:65,initial:defaults,hint:'● Tumba · <strong>● Quinto</strong>'},
  bass:{title:'Bass',level:80,initial:bassDefaults,hint:'Root + fifth'},
  keys:{title:'Keys',level:72,initial:keyDefaults,hint:'Vintage electric piano'},
- guitar:{title:'Guitar',level:78,initial:guitarDefaults,hint:'Clean electric'}
+ guitar:{title:'Guitar',level:78,initial:guitarDefaults,hint:'Clean electric'},...library
 }
 const tracks=Object.keys(registry)
+for(const [id,item] of Object.entries(library)){
+ $('rack').insertAdjacentHTML('beforeend','<div class="row"><button id="'+id+'" aria-label="Mute '+item.title+'" aria-pressed="true">'+item.title+'</button><div class="grid"></div></div>')
+}
+const solo=new Set()
+function soloState(){
+ for(const id of tracks)$(id+'Solo').setAttribute('aria-pressed',String(solo.has(id)))
+ mix()
+}
+$('clear').onclick=()=>{solo.clear();soloState()}
+function preset(water){
+ solo.clear()
+ $('mode').value='Layered'
+ for(const id of tracks){
+  const audible=water?['bass','handpan','flute','udu','bowl','pad'].includes(id):!library[id]
+  $(id).ariaPressed=String(!audible)
+ }
+ for(const id of tracks)$(id+'Solo').disabled=false
+ selected=water?'handpan':'keys'
+ syncSwitch()
+ editor()
+ soloState()
+ change()
+}
+$('water').onclick=()=>preset(true)
+$('home').onclick=()=>preset(false)
 const grids=[...document.querySelectorAll('.grid')]
 grids.forEach(g=>g.innerHTML='<b></b>'.repeat(16))
 let ctx,session,last=-2
 const settings={}
-let selected='guitar'
+let selected='handpan'
 for(const [id,track] of Object.entries(registry)){
  settings[id]={...track.initial}
  $(id).parentElement.insertAdjacentHTML('afterend','<div class="strip"><span>'+track.hint+'</span><label>Level <input aria-label="'+track.title+' level" type="range" id="'+id+'Level" value="'+track.level+'"><output id="'+id+'Amount">'+track.level+'</output></label></div>')
  $(id+'Level').oninput=()=>{$(id+'Amount').value=$(id+'Level').value;mix()}
+ const strip=$(id).parentElement.nextElementSibling
+ strip.insertAdjacentHTML('beforeend','<button class="solo" id="'+id+'Solo" aria-label="Solo '+track.title+'" aria-pressed="false">Solo</button>')
+ $(id+'Solo').onclick=()=>{
+  if(solo.has(id))solo.delete(id)
+  else solo.add(id)
+  soloState()
+ }
  const tab=document.createElement('button')
  tab.id=id+'Tab'
  tab.textContent=track.title
@@ -230,7 +278,11 @@ function change(){
  else {last=-2;draw(-1)}
 }
 editor()
-$('mode').onchange=()=>{syncSwitch();editor();change()}
+$('mode').onchange=()=>{
+ solo.clear()
+ for(const id of tracks)$(id+'Solo').disabled=$('mode').value==='Original'&&!['bass','drums'].includes(id)
+ soloState()
+ syncSwitch();editor();change()}
 $('reset').onclick=()=>{
  settings[selected]={...registry[selected].initial}
  editor()
@@ -241,6 +293,7 @@ function arrange(index,previous){
  const controls=advance(index,previous,target)
  controls.depth=mode==='Original'?0:depthAt(previous?.depth,requestDepth())
  const bar=mode==='Original'?plan(index):suspend(conduct(index,settings,controls),index,controls.depth,controls,settings)
+ if(mode!=='Original')orchestrate(bar,index,controls,settings,voicings[bar.chord])
  return {...bar,controls,mode,signature:JSON.stringify(settings)}
 }
 function draw(n){
@@ -262,6 +315,7 @@ function draw(n){
  $('hint').textContent=data.excursion?'Bass excursion · '+data.excursion+'%':'Busyness adds notes. Movement sets their range.'
  $('bass').parentElement.nextElementSibling.firstElementChild.textContent=data.events.filter(e=>e.part==='bass').map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]+(Math.floor(e.pitch/12)-1)).join(' · ')
  kitView.style.display=data.mode==='Original'?'none':'grid'
+ for(const id of Object.keys(library))$(id).disabled=$(id+'Level').disabled=data.mode==='Original'
  $('guitar').disabled=$('guitarLevel').disabled=data.mode==='Original'
  const lead=data.events.filter(e=>e.part==='guitar')
  $('guitar').parentElement.nextElementSibling.firstElementChild.textContent=lead.length?'Clean · '+lead.map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]).join(' → '):'Resting'
@@ -282,14 +336,19 @@ function draw(n){
  }))
 }
 draw(-1)
+function audible(id){return solo.size?solo.has(id):$(id).ariaPressed!=='true'}
 function mix(){
  if(!session?.bus)return
  const now=ctx.currentTime
- for(const id of tracks)session.bus[id].gain.setTargetAtTime($(id).ariaPressed==='true'?0:($(id+'Level').value/100)**2,now,.006)
+ for(const id of tracks)session.bus[id].gain.setTargetAtTime(!audible(id)?0:($(id+'Level').value/100)**2,now,.006)
  session.master.gain.setTargetAtTime(($('volume').value/100)**2,now,.006)
 }
 for(const id of tracks)$(id).onclick=()=>{
- $(id).ariaPressed=String($(id).ariaPressed!=='true')
+ if(solo.has(id)){
+  solo.delete(id)
+  $(id).ariaPressed='true'
+  soloState()
+ }else $(id).ariaPressed=String($(id).ariaPressed!=='true')
  mix()
 }
 $('volume').oninput=mix
@@ -332,7 +391,11 @@ $('play').onclick=async()=>{
    s.bus[id].connect(s.master)
   }
   mix()
-  const sound=instrument(ctx,s.bus,s.active)
+  const originalSound=instrument(ctx,s.bus,s.active)
+  function sound(e,t,dt){
+   if(e.voice!=='library')return originalSound(e,t,dt)
+   if(audible(e.part))playVoice(ctx,s.bus[e.part],s.active,e,t,dt)
+  }
   let start=ctx.currentTime+.15,dt,previous
   let next=0
   function queue(){

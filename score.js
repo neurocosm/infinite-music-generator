@@ -164,7 +164,7 @@ export function perform(index,parts){
 }
 
 export const keyDefaults={Busyness:36,Voicing:40,Brightness:38,Sustain:72,Humanization:28,Variation:35,Reverb:30}
-const voicings={
+export const voicings={
  Cmaj9:[52,55,59,62],Am9:[48,52,55,59],D9:[54,57,60,64],
  Gmaj9:[47,50,54,57],Em9:[55,59,62,66],Dm9:[53,57,60,64],G13:[47,53,57,64]
 }

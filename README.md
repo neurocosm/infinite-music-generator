@@ -1,6 +1,12 @@
-# Endless Music · Concept One
+# Endless Music · Instrument Studio 04.0
 
-**Browser-based generative ensemble · Manifest v0.3 · Milestone 03.2 · Suspension**
+Run `py -m http.server 8000` on Windows or `python3 -m http.server 8000` elsewhere. Open http://localhost:8000/ in Chrome. The standalone HTML edition also runs directly.
+
+Start in Layered mode. The six new voices start muted. **Solo** temporarily auditions a part even when muted. Stack solos to compare players, then Clear solos to restore the mix. Click a track name to toggle mute. Use Shape to edit Density, Tone, Decay and Space. Choose Still Water · preview for a mellow mix over the existing Pocket score. Pocket restores the original track selection. Both presets preserve your sliders.
+
+Suspension loosens melodic entrances and removes the frame drum and udu at full depth. The handpan follows chord tones rather than a fixed physical tuning.
+
+Run `node tests/library.mjs` to test arrangements and render the six parts. Supply an output filename for stereo float32 PCM at 44.1 kHz. Each instrument gets seven seconds in registry order.
 
 Imagine a late set in a small lounge. The drummer and bassist settle into a two-bar conversation. The piano gradually opens up its voicings. A guitar note hangs in the air as the band slips into another key. You can leave it playing, steer it with two sliders, or mute a musician and take their chair.
 
