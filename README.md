@@ -1,3 +1,31 @@
+# ACME 01 · Metamorphosis across Seven
+
+Run `node standalone.mjs` under Node 24 and open ACME-Seven.html. Choose any song in Layered mode, turn on Metamorphosis and press Play. The switch starts off and follows playback through the album. Each song gets its own mix and reserves its own manual track choices. Original mode bypasses automation. Seven Silk v0.5.0 remains the public release during review.
+
+## Listening guide
+
+ACME-Seven.mp3 contains seven 40-second excerpts with seed 1986. Each begins in Stillness, then moves among Ripples, Current, Bloom, Drifting and Stillness. Guest parts are possibilities across takes. They do not all appear in every excerpt.
+
+| Start | Composition | Arrangement and available guests |
+|---|---|---|
+| 0:00 | Pocket | Bass and kit hold the groove with occasional pad and udu |
+| 0:40 | Midnight Windows | Rhodes and guitar with soft frame drum and pad |
+| 1:20 | Amber Coast | Flute and congas joined by handpan or guitar |
+| 2:00 | Afterglow | Swells and drum entrances with singing bowl and Rhodes |
+| 2:40 | Sunday Morning | Soul rhythm section with flute and frame drum |
+| 3:20 | Distant Satellites | Guitar and pad with handpan and udu |
+| 4:00 | Still Water | Handpan and breath with frame drum, kit and congas |
+
+The preview uses approximate bass and drums, omits the live Rhodes room and normalizes excerpts separately. Run `node tests/seven-preview.mjs album.raw` to render 32 kHz stereo float32 PCM.
+
+## Controls and checks
+
+- AUTO lets the arrangement shape the volume of new notes around the track fader. A song may invite a guest omitted from its preset. Tap AUTO to mute a player and tap again to keep that player on. Solo takes priority. Resume automation clears these overrides only for the selected song.
+- Turn the switch off for a gradual return to your own lineup. Restore song mix resets the selected song and turns automation off. Full Suspension fades guest tracks away and preserves the underlying atmospheric texture.
+- Run `node tests/metamorphosis.mjs` and `node tests/switch.mjs` to check profiles, return behavior, independent overrides and simulated playback. Browser and Pixel listening pending.
+
+## Earlier Still Water prototype
+
 # ACME 01 · Metamorphosis
 
 Development preview for v0.6.0. The public player remains Seven Silk v0.5.0.

@@ -26,11 +26,11 @@ jobs:
             node "$test"
           done
       - name: Build standalone review copy
-        run: node standalone.mjs ACME-Metamorphosis.html
+        run: node standalone.mjs ACME-Seven.html
       - uses: actions/upload-artifact@v4
         with:
-          name: ACME-Metamorphosis
-          path: ACME-Metamorphosis.html
+          name: ACME-Seven
+          path: ACME-Seven.html
           if-no-files-found: error
   pages:
     needs: verify

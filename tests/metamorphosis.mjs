@@ -30,3 +30,32 @@ assert.deepEqual(path,take(1986))
 assert.notDeepEqual(path,take(73))
 assert.deepEqual(path.slice(0,4),[[0,'Stillness'],[4,'Ripples'],[8,'Current'],[12,'Stillness']])
 console.log('PASS seeded passages, gradual return and manual bypass')
+
+import {songs} from '../score.js'
+import {presetMix} from '../metamorphosis.js'
+let previous=null
+for(const [id,song] of songs.entries()){
+ const home=presetMix(id)
+ assert.deepEqual(Object.keys(home).filter(k=>home[k]).sort(),song.players.slice().sort())
+ const seen=new Set(),guests=new Set()
+ for(let i=0;i<512;i++){
+  const scene=passage(previous,i,1986,true,id)
+  if(!i)assert.deepEqual(scene.start,home)
+  seen.add(scene.name)
+  for(const part in home){
+   assert(scene.end[part]>=0&&scene.end[part]<=1)
+   assert(Math.abs(scene.end[part]-scene.start[part])<=.500001)
+   if(!home[part]&&scene.end[part]>0){
+    guests.add(part)
+    assert.equal(shade(scene,{part,step:8},100),0)
+   }
+  }
+  let off=scene
+  for(let j=1;j<=3;j++)off=passage(off,i+j,1986,false,id)
+  assert.equal(off,null)
+  previous=scene
+ }
+ assert.equal(seen.size,5)
+ assert(guests.size>=2)
+ console.log(song.title,[...guests])
+}

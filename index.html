@@ -173,11 +173,11 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
 <input id="depth" type="range" value="100"><span>Grounded</span><span>Timeless</span></label>
 </section>
 <section id="morphPanel">
- <div><small>ACME 01 · Still Water</small><br>
+ <div><small>ACME 01 · All seven songs</small><br>
  <button id="morph" role="switch" aria-checked="false">Metamorphosis · Off</button></div>
  <div id="morphInfo"><strong id="passageName">Your mix</strong>
  <div id="passagePlayers">Let the arrangement change as you listen.</div></div>
- <button id="visitWater">Try Still Water</button>
+
  <div id="morphHint" hidden>Auto tracks follow the arrangement. Tap a track to mute it, then tap again to keep it on. <button id="rejoin">Resume automation</button></div>
 </section>
 <section id="desk"><header><strong>Conductor</strong><span id="ending"></span><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
@@ -212,7 +212,7 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
 <footer><span role="status" id="status">Ready</span><span>4/4 · ACME 01</span></footer>
 </main>
 <script type="module">
-import {homeMix,passage,shade} from './metamorphosis.js'
+import {presetMix,passage,shade} from './metamorphosis.js'
 import {renderPlan,beginPerformance,conductAlbum} from './improv.js'
 import {library,playVoice} from './voices.js'
 import {songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
@@ -360,6 +360,7 @@ function change(){
 }
 editor()
 $('mode').onchange=()=>{
+ showMorph()
  solo.clear()
  describeBand()
  for(const id of tracks)$(id+'Solo').disabled=$('mode').value==='Original'&&!['bass','drums'].includes(id)
@@ -372,35 +373,35 @@ $('reset').onclick=()=>{
 }
 let songId=0,sessionStart=null,fadeIn=0
 let morphOn=false,lastScene
-const pinned=new Set()
+const pins=songs.map(()=>new Set())
+let pinned=pins[0],songMix=presetMix(0)
 function automatic(id){
- return songId===6&&Object.hasOwn(homeMix,id)&&!pinned.has(id)
+ return Object.hasOwn(songMix,id)&&!pinned.has(id)
 }
 function showMorph(scene=session?.scene){
- const here=songId===6
- $('visitWater').hidden=here
+ const here=$('mode').value==='Layered'
  $('morph').disabled=!here
  $('morph').textContent='Metamorphosis · '+(here&&morphOn?'On':'Off')
  $('morph').setAttribute('aria-checked',String(here&&morphOn))
  $('morphHint').hidden=!here||!morphOn
- $('passageName').textContent=!here?'Available on track 07':scene?.name??(morphOn?'Stillness':'Your mix')
+ $('passageName').textContent=!here?'Choose Layered mode':scene?.name??(morphOn?'Stillness':'Your mix')
  const list=scene?tracks.filter(p=>automatic(p)&&scene.end[p]>.01&&(!solo.size||solo.has(p))&&Number($(p+'Level').value)>0&&
   !(requestDepth()===100&&['udu','drums','congas','frame'].includes(p))).map(p=>registry[p].title):[]
  $('passagePlayers').textContent=scene?'Auto · '+(list.join(' · ')||'No active tracks'):
   morphOn&&here?'Begins on the next bar':'Let the arrangement change as you listen.'
- for(const p in homeMix){
+ for(const p of tracks){
   const auto=here&&morphOn&&automatic(p)
   $(p).classList.toggle('autoPart',auto)
   $(p).setAttribute('aria-label',auto?'Mute automatic '+registry[p].title:'Mute '+registry[p].title)
  }
 }
-$('visitWater').onclick=()=>switchSong(6)
+
 $('morph').onclick=()=>{
  morphOn=!morphOn
  showMorph()
 }
 $('rejoin').onclick=()=>{
- for(const p of pinned)$(p).ariaPressed=String(!homeMix[p])
+ for(const p of pinned)$(p).ariaPressed=String(!songMix[p])
  pinned.clear()
  showMorph()
  mix()
@@ -412,7 +413,9 @@ function remember(){
 }
 function loadSong(id,reset=false){
  if(reset)resetChoices()
- if(reset&&id===6){
+ pinned=pins[id]
+ songMix=presetMix(id)
+ if(reset){
   pinned.clear()
   morphOn=false
  }
@@ -469,8 +472,12 @@ function arrange(index,previous,closing=false){
  return renderPlan({songId,index,settings,controls,mode,closing})
 }
 function observeCommittedBar(s,index,bar){
- if(songId===6){
-  s.scene=passage(s.scene,index,s.performance.seed,morphOn)
+ if(bar.mode==='Original'){
+  s.scene=null
+  s.openGuests=false
+  mix()
+ }else{
+  s.scene=passage(s.scene,index,s.performance.seed,morphOn,songId)
   bar.scene=s.scene
   if(s.scene&&!s.openGuests){s.openGuests=true;mix()}
  }
@@ -542,8 +549,8 @@ function mix(){
  session.master.gain.setTargetAtTime(($('volume').value/100)**2,now,.006)
 }
 for(const id of tracks)$(id).onclick=()=>{
- const wasAuto=(morphOn||session?.scene)&&automatic(id)
- if(automatic(id))pinned.add(id)
+ const wasAuto=$('mode').value!=='Original'&&(morphOn||session?.scene)&&automatic(id)
+ if($('mode').value!=='Original'&&automatic(id))pinned.add(id)
  if(wasAuto&&!solo.has(id))$(id).ariaPressed='true'
  else if(solo.has(id)){
   solo.delete(id)
@@ -608,8 +615,8 @@ $('play').onclick=async()=>{
   const originalSound=instrument(ctx,s.bus,s.active)
   function sound(e,t,dt){
    const data=s.bars.get(Math.floor(next/16))
-   if(songId===6&&automatic(e.part)&&!solo.size&&s.openGuests){
-    const factor=data.scene?shade(data.scene,e,data.controls.depth):homeMix[e.part]
+   if(automatic(e.part)&&!solo.size&&s.openGuests){
+    const factor=data.scene?shade(data.scene,e,data.controls.depth):songMix[e.part]
     if(!factor)return
     e={...e,velocity:e.velocity*factor}
    }

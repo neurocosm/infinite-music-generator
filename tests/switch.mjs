@@ -127,3 +127,25 @@ assert.equal(ids.frameLevel.value,37)
 assert.equal(test.get(),live)
 ids.stop.click()
 console.log('PASS automation, mute, solo, return, manual level and transport')
+ids.morph.click()
+for(let i=0;i<7;i++){
+ ids.song.value=i;ids.song.onchange()
+ assert.equal(ids.morph.disabled,false)
+ assert.equal(ids.morph.textContent,'Metamorphosis · On')
+ const s={performance:test.beginPerformance(i)}
+ for(let j=0;j<20;j++){
+  const bar=test.observeCommittedBar(s,j,test.arrange(j))
+  assert.equal(bar.scene.song,i)
+ }
+ if(i===0){
+  ids.mode.value='Original';ids.mode.onchange()
+  assert.equal(ids.morph.disabled,true)
+  assert(!test.observeCommittedBar(s,20,test.arrange(20)).scene)
+  ids.mode.value='Layered';ids.mode.onchange()
+  ids.drums.click()
+  assert(!test.automatic('drums'))
+ }
+ if(i===1)assert(test.automatic('drums'))
+ if(i===6)assert(!test.automatic('drums'))
+}
+console.log('PASS song switches, independent overrides, Original bypass')
