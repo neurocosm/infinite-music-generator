@@ -1,6 +1,14 @@
-# Seven · AISME 09 · Ensemble
+# Endless Music · Seven Silk
 
-Open Seven-Ensemble.html and press Play. All seven compositions now expose the Band menu, Improvisation, Evolution, seed controls and Decision trace in Layered mode. Start with Still Water, then try full Suspension. Use the trace to find a reply and the bar it came from. Set Improvisation to zero for the written arrangement.
+[Public player](https://neurocosm.github.io/infinite-music-generator/) · [v0.5.0 release notes and checks](RELEASE.md)
+
+To try this revision locally, run `node standalone.mjs Seven-Silk.html` with Node 24 and open the generated file in Chrome. Alternatively, serve the repository with `python -m http.server 8000 --bind 127.0.0.1` and open [the player](http://127.0.0.1:8000/). Start playback with Play. The app uses the browser's Web Audio API.
+
+Run the automated suite with `for test in tests/*.mjs; do node "$test" || exit 1; done` in Bash. Pull requests run the checks and build a standalone review artifact. Publishing runs only from main.
+
+## AISME 09 · Ensemble
+
+Open the player and press Play. All seven compositions now expose the Band menu, Improvisation, Evolution, seed controls and Decision trace in Layered mode. Start with Still Water, then try full Suspension. Use the trace to find a reply and the bar it came from. Set Improvisation to zero for the written arrangement.
 
 ## Listening guide
 
