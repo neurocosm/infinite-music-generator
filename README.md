@@ -1,3 +1,68 @@
+# ACME 01 · Metamorphosis across Seven
+
+Run `node standalone.mjs` under Node 24 and open ACME-Seven.html. Choose any song in Layered mode, turn on Metamorphosis and press Play. The switch starts off and follows playback through the album. Each song gets its own mix and reserves its own manual track choices. Original mode bypasses automation. Seven Silk v0.5.0 remains the public release during review.
+
+## Listening guide
+
+ACME-Seven.mp3 contains seven 40-second excerpts with seed 1986. Each begins in Stillness, then moves among Ripples, Current, Bloom, Drifting and Stillness. Guest parts are possibilities across takes. They do not all appear in every excerpt.
+
+| Start | Composition | Arrangement and available guests |
+|---|---|---|
+| 0:00 | Pocket | Bass and kit hold the groove with occasional pad and udu |
+| 0:40 | Midnight Windows | Rhodes and guitar with soft frame drum and pad |
+| 1:20 | Amber Coast | Flute and congas joined by handpan or guitar |
+| 2:00 | Afterglow | Swells and drum entrances with singing bowl and Rhodes |
+| 2:40 | Sunday Morning | Soul rhythm section with flute and frame drum |
+| 3:20 | Distant Satellites | Guitar and pad with handpan and udu |
+| 4:00 | Still Water | Handpan and breath with frame drum, kit and congas |
+
+The preview uses approximate bass and drums, omits the live Rhodes room and normalizes excerpts separately. Run `node tests/seven-preview.mjs album.raw` to render 32 kHz stereo float32 PCM.
+
+## Controls and checks
+
+- AUTO lets the arrangement shape the volume of new notes around the track fader. A song may invite a guest omitted from its preset. Tap AUTO to mute a player and tap again to keep that player on. Solo takes priority. Resume automation clears these overrides only for the selected song.
+- Turn the switch off for a gradual return to your own lineup. Restore song mix resets the selected song and turns automation off. Full Suspension fades guest tracks away and preserves the underlying atmospheric texture.
+- Run `node tests/metamorphosis.mjs` and `node tests/switch.mjs` to check profiles, return behavior, independent overrides and simulated playback. Browser and Pixel listening pending.
+
+## Earlier Still Water prototype
+
+# ACME 01 · Metamorphosis
+
+Development preview for v0.6.0. The public player remains Seven Silk v0.5.0.
+
+Run `node standalone.mjs` with Node 24 and open ACME-Metamorphosis.html in Chrome. Select **Try Still Water**, turn **Metamorphosis** on, then press **Play**. It starts off by default and only operates on composition 07. For a direct comparison, switch it off while playing. The mix returns over up to two bars without stopping the transport. The existing Evolution and Improvisation controls stay independent.
+
+## Listen with seed 1986
+
+| Time | Passage | What to hear |
+|---|---|---|
+| 0:00 | Stillness | Handpan and flute over a thinning bass and pad |
+| 0:18 | Ripples | Udu and frame drum enter |
+| 0:37 | Current | Drum kit and congas join |
+| 0:55 | Stillness | Percussion recedes over two bars |
+| 1:05 | Stillness | The sparse arrangement settles |
+
+New seed varies the path and four- or six-bar holds. Bloom is a fifth possible passage. The demo ends after 18 bars. Render with `node tests/water.mjs water.raw` for stereo 32 kHz float PCM. Bass and drum sounds are approximations.
+
+## Mixer behavior
+
+- AUTO indicates permission to vary a track. A guest kit, congas or frame drum may join even though the original song preset omitted them. User mutes override automation. Tap an AUTO track to mute it and tap again to pin it on. Resume automation releases pins and restores the preset on/off choices for those tracks. Restore song mix also resets levels and disables this feature.
+- Track levels stay under manual control. Solo takes priority. Full Suspension removes the automatic guest percussion. The existing Suspension engine controls the underlying texture.
+- Changes scale new note attacks using eased interpolation. Existing notes and reverb finish naturally. No automatic SHAPE or band rotation yet.
+- Run `node tests/metamorphosis.mjs` for seeded transitions and `node tests/switch.mjs` for a simulated DOM and audio transport. Chrome and Pixel listening checks remain open.
+
+## Proposed ACME sequence
+
+1. Metamorphosis on Still Water, then review before extending.
+2. Bounded SHAPE movement around user settings.
+3. Percussion rotation across song-specific palettes.
+4. Cover arrangements with distinct band interpretations.
+5. Continuous lineup rotation including repeated songs.
+6. Guest musicians and role-aware instrument substitutions.
+7. Coordinate ensemble decisions, time remaining and listener preferences.
+
+## Previous release
+
 # Endless Music · Seven Silk
 
 [Public player](https://neurocosm.github.io/infinite-music-generator/) · [v0.5.0 release notes and checks](RELEASE.md)
