@@ -121,9 +121,22 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 #progress{width:100%;height:7px;accent-color:#85dfcc}
 #hero{border-radius:0}
 @media(max-width:540px){.options label{flex-basis:42%}.options select{min-width:0}#album{padding:12px}}
+#personalities{display:flex;flex-wrap:wrap;gap:10px;background:#15272c}
+#personalities[hidden]{display:none}
+#personalities label{margin:0}
+#personalities small,#trace8{color:#b8cfca;font:13px/1.5 system-ui}
+.choices8{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.choices8 label{display:grid;grid-template-columns:1fr auto;gap:2px;font-size:14px;min-width:0}
+.choices8 input,.choices8 small{grid-column:1/-1;width:100%;min-width:0}
+.actions8{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.actions8 button{width:auto;padding:0 12px;font-size:14px}
+#seed8{background:#101b20;color:white;border:1px solid #496062;border-radius:9px;padding:0 8px}
+#personalities details{width:100%;font-size:14px}
+#personalities summary{cursor:pointer;color:#85dfcc;padding:6px 0}
+@media(max-width:420px){.choices8{grid-template-columns:1fr;gap:6px}}
 </style>
 <main>
-<header><strong>∞ &nbsp; Endless Music</strong><span>04.2 / Seven</span></header>
+<header><strong>∞ &nbsp; Endless Music</strong><span> AISME 03 · Conversation</span></header>
 <article>
 <section id="album">
 <div class="picker"><button id="prev" aria-label="Previous composition">◀</button><select aria-label="Composition" id="song"></select><button id="next" aria-label="Next composition">▶</button></div>
@@ -150,6 +163,16 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <input id="depth" type="range" value="100"><span>Grounded</span><span>Timeless</span></label>
 </section>
 <section id="desk"><header><strong>Conductor</strong><span id="ending"></span><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
+<section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Silk</option></select></label> <span id="character" style="font-size:13px;color:#aed1c9"></span><div class="choices8">
+<label>Improvisation <output id="amountRead">65</output><input id="amount8" type="range" min="0" max="100" value="65"><small>Written → freer phrasing</small></label>
+<label>Evolution <output id="evolveRead">50</output><input id="evolve8" type="range" min="0" max="100" value="50"><small>Hold → change every 8 bars</small></label>
+</div>
+<div class="actions8"><label>Seed <input id="seed8" type="number" min="0" max="4294967295" value="1986"></label>
+<button id="repeat8">Replay seed</button><button id="new8">New seed</button></div>
+<small>Replay restarts the song with the current settings. New seed starts a fresh take.</small>
+<details><summary>Decision trace</summary><div id="trace8">Press Play to follow the band.</div></details>
+</section>
+
 <section>
 <div class="row"><button id="drums" aria-label="Mute drums" aria-pressed="false">Drums</button><div class="grid"></div></div>
 <div class="row" style="color:#f2a68a"><button id="congas" aria-label="Mute congas" aria-pressed="false">Congas</button><div class="grid"></div></div>
@@ -171,8 +194,9 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <footer><span role="status" id="status">Ready</span><span>4/4 · Seven</span></footer>
 </main>
 <script type="module">
-import {library,orchestrate,playVoice} from './voices.js'
-import {songs,scoreSong,transitionAt,nextSong,voicings,plan,stepTime,defaults,layered,perform,bassDefaults,keyDefaults,ensemble,neutral,advance,conduct,guitarDefaults,suspend,depthAt} from './score.js'
+import {renderPlan,beginPerformance,conductAlbum} from './improv.js'
+import {library,playVoice} from './voices.js'
+import {songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
@@ -180,6 +204,29 @@ for(let i=0;i<32;i++){
 }
 const target={...neutral}
 let enabled=false
+function resetChoices(){
+ $('amount8').value=$('amountRead').value=65
+ $('evolve8').value=$('evolveRead').value=50
+}
+for(const [id,out] of [['amount8','amountRead'],['evolve8','evolveRead']]){
+ $(id).oninput=()=>{$(out).value=$(id).value;refresh()}
+}
+function readSeed(){
+ const n=Number($('seed8').value)
+ const seed=Number.isInteger(n)&&n>=0&&n<=4294967295?n:1986
+ $('seed8').value=seed
+ return seed
+}
+$('repeat8').onclick=()=>{
+ if(session)stop()
+ return $('play').onclick()
+}
+$('new8').onclick=()=>{
+ const previous=readSeed()
+ const n=crypto.getRandomValues(new Uint32Array(1))[0]
+ $('seed8').value=n===previous?(n+1)>>>0:n
+ return $('repeat8').onclick()
+}
 function requestDepth(){return enabled&&$('mode').value==='Layered'?Number($('depth').value):0}
 function syncSwitch(){
  const original=$('mode').value==='Original'
@@ -207,6 +254,7 @@ function refresh(){
  else {last=-2;draw(-1)}
 }
 $('neutral').onclick=()=>{
+ resetChoices()
  enabled=false
  $('depth').value=100
  syncSwitch()
@@ -282,6 +330,11 @@ function editor(){
  }
  $('reset').disabled=$('mode').value==='Original'
 }
+function describeBand(){
+ $("personalities").hidden=$("mode").value!=="Layered"
+ $("character").textContent=({velvet:"Patient replies · longer notes",spark:"Quick replies · shorter notes",classic:"Original phrasing"})[$("lineup").value]
+}
+$("lineup").onchange=()=>{describeBand();change()}
 function change(){
  if(session)$('cue').textContent='Change on next available bar'
  else {last=-2;draw(-1)}
@@ -289,6 +342,7 @@ function change(){
 editor()
 $('mode').onchange=()=>{
  solo.clear()
+ describeBand()
  for(const id of tracks)$(id+'Solo').disabled=$('mode').value==='Original'&&!['bass','drums'].includes(id)
  soloState()
  syncSwitch();editor();change()}
@@ -304,6 +358,7 @@ function remember(){
  memories.set(songId,{target:{...target},parts:structuredClone(settings),levels:tracks.map(id=>$(id+'Level').value),mute:tracks.map(id=>$(id).ariaPressed)})
 }
 function loadSong(id,reset=false){
+ if(reset)resetChoices()
  const song=songs[id]
  songId=id
  $('song').value=id
@@ -312,6 +367,7 @@ function loadSong(id,reset=false){
  $('mode').disabled=id!==0
  const saved=reset?null:memories.get(id)
  solo.clear()
+ describeBand()
  for(const [i,key] of tracks.entries()){
   settings[key]=saved?.parts[key]??{...registry[key].initial,...song.changes[key]}
   $(key+'Level').value=$(key+'Amount').value=saved?.levels[i]??registry[key].level
@@ -353,16 +409,18 @@ function arrange(index,previous,closing=false){
  const mode=$('mode').value
  const controls=advance(songId?index%16:index,previous,target)
  controls.depth=mode==='Original'?0:depthAt(previous?.depth,requestDepth())
- const bar=mode==='Original'?plan(closing?0:index):scoreSong(songId,index,settings,controls,closing)
- if(mode!=='Original')orchestrate(bar,index,controls,settings,voicings[bar.chord])
- if(closing){
-  bar.events=bar.events.filter(e=>e.voice==='ambient'||e.step<3)
-  if(songId===3||songId===5){
-   bar.events=bar.events.filter(e=>e.part!=='frame')
-  }
-  bar.ending='Resolution'
- }
- return {...bar,controls,mode,signature:JSON.stringify(settings)}
+ return renderPlan({songId,index,settings,controls,mode,closing})
+}
+function observeCommittedBar(s,index,bar){
+ const mix={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
+  level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
+ }]))}
+ const result=conductAlbum(s.performance,bar,{songId,index,settings,mix,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
+ s.performance=result.state
+ result.bar.conductor=result.state.history.at(-1).conductor
+ result.bar.intent=result.state.history.at(-1).intent
+ result.bar.tension=result.state.history.at(-1).tension
+ return result.bar
 }
 function draw(n){
  if(last===n)return
@@ -371,6 +429,15 @@ function draw(n){
  const data=session?.bars.get(index)??arrange(index)
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
  $('ending').textContent=data.mode==='Original'?'Reference':'Beat 4 · '+data.ending
+ if((songId||data.controls.depth===100)&&data.intent?.lead)$("cue").textContent=registry[data.intent.lead].title+(data.intent.origin?" answers bar "+data.intent.origin:" leads")
+ else if(data.intent?.origin)$("cue").textContent=(data.intent.action==="echo"?"Toms echo":"Rhodes · "+data.intent.kind)+" · bar "+data.intent.origin
+ else if(data.intent&&data.intent.action!=="support")$("cue").textContent=({initiate:"Guitar asks",rest:"Leaving space",answer:"Keys answer",develop:"Keys develop",resolve:"Settling"})[data.intent.action]
+ if(data.tension?.target){
+  const beat=n%16
+  $("cue").textContent=beat<data.tension.step?"Rhodes · building":beat<data.tension.resolve?"Rhodes · tension":"Rhodes · release"
+ }
+ const d=data.conductor
+ $('trace8').textContent=d?['Bar '+(index+1),'Seed '+d.seed,({classic:"Silk",velvet:"Velvet",spark:"Spark"})[d.profile],'Improvisation '+d.improvisation,'Evolution '+d.evolution,d.movement,d.edited+' notes changed',data.intent.action,data.intent.origin?'from bar '+data.intent.origin:''].filter(Boolean).join(' · '):'Press Play to follow the band.'
  const current=data.controls
  const depth=current.depth
  const goal=requestDepth()
@@ -450,7 +517,7 @@ function stop(message='Stopped',fade=.04,keep=false){
 $('stop').onclick=()=>stop()
 $('play').onclick=async()=>{
  if(session)return
- const s=session={active:new Set(),bars:new Map()}
+ const s=session={active:new Set(),bars:new Map(),performance:beginPerformance(songId,readSeed()),commit:observeCommittedBar}
  $('play').disabled=true
  $('stop').disabled=false
  $('status').textContent='Starting'
@@ -502,7 +569,8 @@ $('play').onclick=async()=>{
     const index=Math.floor(next/16)
     if(next%16===0){
      if(s.boundary?.(index,start))return
-     const data=arrange(index,previous,s.closing)
+     const planned=arrange(index,previous,s.closing)
+     const data=s.commit(s,index,planned)
      previous=data.controls
      dt=stepTime(previous.Tempo)
      s.bars.set(index,{...data,start,dt})

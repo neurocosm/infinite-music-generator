@@ -2,21 +2,39 @@ name: Publish Endless Music
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions: {}
 jobs:
-  baseline:
-    if: github.sha == github.event.after && github.event.before == '5fcefdbab3917e9ab9a91a1ef9bf40fa5d39f25d'
+  verify:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
-      - name: Tag Seven v0.4.3
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check scores, controls and playback plans
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0.4.3 -f sha="$GITHUB_SHA"
+          set -e
+          for test in tests/*.mjs; do
+            echo "Running $test"
+            node "$test"
+          done
+      - name: Build standalone review copy
+        run: node standalone.mjs Seven-Silk.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Seven-Silk
+          path: Seven-Silk.html
+          if-no-files-found: error
   pages:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -32,7 +50,7 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - run: mkdir public && cp index.html score.js audio.js voices.js public/
+      - run: mkdir public && cp index.html score.js audio.js voices.js improv.js public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
@@ -43,7 +61,7 @@ jobs:
         env:
           SITE: ${{ steps.deploy.outputs.page_url }}
         run: |
-          for file in index.html audio.js voices.js score.js; do
+          for file in index.html audio.js voices.js score.js improv.js; do
             for attempt in {1..8}; do
               if curl -fsSL --max-time 15 "${SITE%/}/$file?v=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/live" && cmp -s "$file" "$RUNNER_TEMP/live"; then
                 echo "Verified $file"

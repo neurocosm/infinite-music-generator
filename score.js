@@ -250,7 +250,7 @@ export function conduct(index,parts,controls){
 }
 
 export const guitarDefaults={Busyness:44,Pick:48,Tone:58,Sustain:78,Slide:34,Vibrato:30,Swell:8,Echo:33}
-const phrases={
+export const phrases={
  Cmaj9:[67,71,74,76],Am9:[64,67,71,72],D9:[66,69,72,76],
  Gmaj9:[66,69,71,74],Em9:[66,67,71,74],Dm9:[65,69,72,76],G13:[65,69,71,76]
 }

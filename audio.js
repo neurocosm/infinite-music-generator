@@ -104,7 +104,7 @@ function kit(ctx,out,active,noise,e,t,dt){
    layer(187,.48,.003,.13)
    layer(326,.19,.002,.082)
    layer(2450,1.15,.005,.2,'bandpass',.65);break
-  case 'tom':layer(e.step===8?163:120,.85,.004,.2);break
+  case 'tom':layer(e.hz??(e.step===8?163:120),.85,.004,.2);break
   case 'rim':layer(890,.64,.002,.068);layer(1520,.33,.002,.05);break
   case 'hat':layer(6700,.93,.003,.19,'highpass',.64);layer(8240,.095,.001,.046);break
   case 'ride':

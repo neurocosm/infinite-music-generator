@@ -31,7 +31,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
 const code=html.slice(html.indexOf('let start=ctx.currentTime'),html.indexOf('  function paint()'))
 const make=Function('ctx','s','arrange','stepTime','sound','transitionAt','seconds','$','switchSong','stop','nextSong','const session=s,songId=0;let sessionStart=null;'+code+';return queue')
 for(const style of ['cut','fade','resolve'])for(const limit of [6,180,Infinity]){
- const ctx={currentTime:0,state:'running'},s={bars:new Map()}
+ const ctx={currentTime:0,state:'running'},s={bars:new Map(),commit:(_s,_i,bar)=>bar}
  let end,closing
  const queue=make(ctx,s,(index,prev,close)=>{
   if(close)closing=index

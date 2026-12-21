@@ -1,3 +1,124 @@
+# Endless Music · Seven Silk
+
+[Public player](https://neurocosm.github.io/infinite-music-generator/) · [v0.5.0 release notes and checks](RELEASE.md)
+
+To try this revision locally, run `node standalone.mjs Seven-Silk.html` with Node 24 and open the generated file in Chrome. Alternatively, serve the repository with `python -m http.server 8000 --bind 127.0.0.1` and open [the player](http://127.0.0.1:8000/). Start playback with Play. The app uses the browser's Web Audio API.
+
+Run the automated suite with `for test in tests/*.mjs; do node "$test" || exit 1; done` in Bash. Pull requests run the checks and build a standalone review artifact. Publishing runs only from main.
+
+## AISME 09 · Ensemble
+
+Open the player and press Play. All seven compositions now expose the Band menu, Improvisation, Evolution, seed controls and Decision trace in Layered mode. Start with Still Water, then try full Suspension. Use the trace to find a reply and the bar it came from. Set Improvisation to zero for the written arrangement.
+
+## Listening guide
+
+Seven-Ensemble.mp3 contains eight 20-second excerpts at default settings, seed 1986. They are individually peak-normalized stereo previews. Drums and bass are approximate, and the offline Rhodes omits live reverb. These excerpts do not demonstrate the live transition engine.
+
+| Start | Song | Lead and reply |
+|---|---|---|
+| 0:00 | Pocket | Guitar and Rhodes, with tom echoes |
+| 0:20 | Midnight Windows | Guitar to Rhodes |
+| 0:40 | Amber Coast | Pan flute to Rhodes |
+| 1:00 | Afterglow | Guitar to pad |
+| 1:20 | Sunday Morning | Rhodes to guitar |
+| 1:40 | Distant Satellites | Guitar to bowl |
+| 2:00 | Still Water | Pan flute to handpan |
+| 2:20 | Still Water in Suspension | The same players use floating attacks |
+
+## Scope
+
+Pocket keeps its full metered planner. The other six charts and full Suspension use a lighter planner. It holds up to three relative pitches for five bars, maps a reply to the current harmony within the responder's range and preserves attack times and the rhythm section. Velvet and Spark influence patience, response likelihood, touch and sustain. For these charts the Silk menu option selects neutral phrasing. The deeper Pocket transformations and drum echoes remain specific to Pocket. Partial Suspension bypasses new dialogue while the texture changes. Switching compositions starts a fresh performance. Continuous ACME lineup rotation remains future work.
+
+## Verification
+
+With Node 24, run node standalone.mjs to rebuild, node tests/ensemble.mjs for seven charts and node tests/audition.mjs preview.raw for interleaved stereo float32 at 32 kHz. The suite covers register boundaries, score replay, muted parts, resets, rapid changes, protected rests and three simulated hours per song. Live Chrome and Pixel listening and transition review are pending before public release.
+
+## Development history
+
+The guides below describe earlier builds.
+# Seven · AISME 08 · Conductor controls
+
+Open Seven-Conductor-08.html in Chrome. Select Pocket and Layered. The Band section includes two sliders, a seed and an expandable decision trace. Edits apply at the next uncommitted bar. Reset globals restores 65 Improvisation and 50 Evolution.
+
+- Improvisation sets the chance of playing another guitar chord tone on an existing attack and admitting conversational passages. At 0 all Stage 01–07 alterations are bypassed. At 100 eligible guitar attacks are rewritten. Bass excursions, phrase breaks, closing and Suspension are protected.
+- Evolution changes the preferred direction of guitar substitutions every 32, 24, 16 or 8 bars. Zero holds the initial direction. This is independent of Energy (density) and Interaction (responsiveness).
+- Replay seed restarts the composition using the displayed number and current controls. New seed starts a new take. To reproduce the same score, use the same settings and the same sequence of live edits. The seed does not record slider moves or audio. Decision trace shows the active bar, seed, band, settings, direction, substitutions and ensemble action.
+- Stage 06 in the Band menu disables personality weighting. The new controls still apply. Other songs retain their previous arrangements.
+
+Compare the 16-bar previews with Velvet, seed 1986, Energy 15, Interaction 0, Evolution 100 and Improvisation 0 versus 100. Listen to the guitar before and after bar 9. The offline renderer approximates the bass and drums and omits live piano reverb.
+
+Run node tests/director.mjs for control extremes, determinism and bypass checks. Add a filename prefix argument to generate two mono 32 kHz float32 files at common gain. Run node standalone.mjs to rebuild the single page. Node 24 was used for testing.
+
+# Seven · AISME 07 · Musical personalities
+
+Open Seven-Personalities.html, choose Pocket in Layered mode and select Band. Velvet is the default. Switch to Spark while playing for a change on the next available bar. Stop and Play to repeat the opening. Stage 06 restores the earlier approach. Original mode, Suspension, Interaction zero, closing and other compositions bypass personalities.
+
+Velvet favors sustained, later guitar and Rhodes attacks and descending toms. Spark favors shorter attacks, offbeat emphasis and rising toms. The first 14 bars use the same underlying arrangement at default settings. Compare the guitar in bars 1–3, Rhodes in 5–6 and the toms in bar 13. The clips end just before the players begin making different arrangement choices.
+
+From bar 15, initiative and patience shape invitations and timing. Sociability changes reply and tom probabilities. Curiosity and memory govern motif exploration and recall. Risk influences approaches and articulation. Discipline limits timing variation. Generosity changes cooldown and extension. A completed resolution or drum echo adds 0.09 to a shared response bias, capped at 0.16. It decays by 18 percent each bar, encourages replies and eases guitar initiative. Changing lineups clears this bias but keeps phrase memory. The score still assigns guitar calls, Rhodes answers and drum echoes. Bass and conga retain their existing behavior.
+
+Run node tests/players.mjs for seeded checks or node tests/players.mjs ../ for the two raw previews. Each is mono float32 at 32 kHz. Match RMS and apply a shared peak ceiling before MP3 encoding. The preview approximates bass and drums and omits live piano reverb. Run node standalone.mjs to build the single page. Test environment uses Node 24.
+
+# Seven · AISME 06 · Tension and release
+
+Start Pocket in Layered mode at defaults. Around 17.7 seconds the Rhodes steps from F to G. Around 39.2 seconds its recalled phrase descends through B to A. The arrangement status marks the approach and landing. Both examples use a quiet note before an existing attack. The second changes the landing pitch too.
+
+The planner measures repeated destinations over eight bars, offbeat attacks and upper register. Higher pressure shortens the approach from two sixteenths to one. Humanization gives the approach a small seeded timing variation. The landing is a triad tone booked inside the same committed bar. No pending notes carry across a boundary. Manual stop, mute and immediate track changes can still interrupt playback. Original mode, Suspension, closing cues, protected rests, bass excursions and other songs bypass this layer.
+
+Run node tests/tension.mjs and node standalone.mjs with Node 24. Run node tests/compare06.mjs compare to generate compare5.raw and compare6.raw at shared gain, mono float32 at 32 kHz. The preview approximates drums and bass and omits live piano reverb. Browser listening review pending.
+
+# Seven · AISME 05 · Musical memory
+
+Play Pocket in Layered mode with defaults. Follow the status near the arrangement selector. Bars 1–2 introduce the guitar phrase. Rhodes recalls it over the chord in bar 12 and toms pick up three accents in bar 13. The listening preview renders 16 bars with approximate drums and bass and no live piano reverb.
+
+The planner ranks up to eight original guitar phrases by length, interval variety, age, prior uses and seeded variation. After ten bars a phrase can return in a free turn. Retire it after two recalls or 40 bars. Each return records its parent and source bar. Map pitches to the current chord within MIDI 64–79. Fit longer lines into one bar, stretch short fragments, and shift the tom figure as a unit to avoid bass, kick and snare attacks. Skip it if no space exists. Interaction zero disables the feature. This experiment is limited to Pocket and resets between songs.
+
+Run node tests/memory.mjs for the Stage 05 checks and node standalone.mjs to rebuild the single page. Earlier listening guides describe their respective versions.
+
+# Seven · AISME 04 · Musical Intention
+
+Start Pocket in Layered mode with default settings. Watch the status beside the arrangement selector. Guitar initiates using an existing two-note gesture. Keys can answer immediately in the next bar, wait an extra bar, or decline. During a wait or reply, guitar leaves space. A second, softer answer develops the interval over the new chord. Piano then settles back into accompaniment. The duo waits at least two full bars before another invitation. Ordinary accompaniment continues throughout.
+
+Interaction controls the likelihood of invitations and follow-ups. Zero bypasses the exchange when the applied value reaches zero. At 50 or above, the opening invitation is favored in bar 3. Decisions repeat with the same seed and settings. Mutes, zero levels, excursions, phrase breaks, closing, Original and Suspension cancel pending dialogue. Only Pocket uses this experiment. Roles are currently guitar to keys. SHAPE automation remains future work.
+
+Listen for the opening in bars 3–7, an unanswered gesture in bar 14, and the pause between bars 22 and 24. The 90-second offline sample uses approximate drums and bass and omits live piano reverb. Run node tests/intention.mjs for deterministic traces, role exclusivity, cooldown, replay and cancellation checks. The Stage 03 comparison remains available in tests/conversation.mjs.
+
+## Earlier experiments
+
+# Seven · AISME 03 · Answer once
+
+Open the standalone build and start Pocket in Layered mode with the default mix. The first eight bars take about 27 seconds. Listen first for the guitar around seconds 8–9, then for the electric piano during seconds 14–19. The exchange happens once per start. Stop and Play reset it.
+
+The planner reads the eligible guitar score in bars 3–4, including the rest in bar 4. Two notes from each piano downbeat in bars 5–6 are reassigned to form an answer. Other tracks are unchanged. The reply is suppressed when the required players are unavailable at their respective turns, during bass excursions, protected rests, closing and Suspension. The response is a fixed experiment using the first usable interval and onset spacing. It does not yet choose when to converse freely.
+
+Run `node tests/conversation.mjs` and `node tests/listen.mjs preview-` with Node 24. The latter writes two mono 32 kHz float PCM files. The offline comparison uses the app's piano, guitar and conga synthesis and approximate drum and bass rendering, without the live piano reverb. The two clips have equal note counts and matched gain. Keep the listening verdict separate from the automated checks.
+
+## Previous milestones
+
+# Seven · AISME 02 · Musical Recognition
+
+This development version analyzes the scheduled score locally. It produces no new notes. A match is evidence of similar musical structure. It cannot establish musical intention or tell whether the listener heard the phrase.
+
+At each bar commit, the recognizer looks at eligible tracks, omitting zero-velocity notes, full Suspension, ambient events, Original mode and closing bars. Guitar, bass, flute, handpan and the top of piano chords provide melodic lines. Drums and congas provide attack rhythms. For simultaneous strikes the strongest hit represents that step.
+
+It keeps up to eight attacks per candidate and sixteen recent candidates per performance. It considers a second adjacent bar for sparse lines. Each record includes source ID, chord, timing, relative pitch, accents and articulation. Match priority is exact intervals, shared contour, then rhythm only. The comparison uses relative sixteenth positions and ignores microtiming. Reconstruction restores the offsets. Two-note candidates count as rhythm cues only. Rising or falling endings receive tentative question or answer labels. No response is scheduled yet.
+
+In the debugger, examine session.performance.motifs after the second bar is committed. Run `node tests/recognition.mjs` for the extraction checks. An optional filename writes a 20-second mono float32 clip at 44.1 kHz. Pocket bars 1–2 contain B4, D5, E5, D5 at relative sixteenths 0, 6, 13 and 19. Listen to the guitar, tap the rhythm, then compare with the combined pass. Ignore the softer echo repeats.
+
+# Seven · AISME 01 · Awareness
+
+Development branch for [issue #3](https://github.com/neurocosm/infinite-music-generator/issues/3). This stage makes no musical or interface changes. It records what the scheduler planned, including silent tracks. It cannot tell which samples actually reached the speakers or whether a listener liked a phrase.
+
+Each playback session owns one history. Only the scheduling queue commits a bar. Display and preview calls remain read-only. Look at `session.performance.history` at a debugger breakpoint in the queue to inspect the last 64 plans. Stop and song changes discard session state. Nothing is uploaded or persisted.
+
+Each entry includes the zero-based absolute song bar, harmony, event list, effective conductor values, instrument settings, closing flag, mix, eligible players and deterministic initiative draws. Eligibility uses mixer settings at commit time. Later volume changes do not revise that snapshot. The default seed is 1986. Stage 01 draws do not alter the notes or select the next song.
+
+Run with Node 24 from this directory.
+
+- `node tests/awareness.mjs` compares 32 bars per song against SHA-256 fingerprints of the full serialized plans from v0.4.3, commit 1878906. These fixtures are frozen. It also exercises replay, independent draws and history eviction.
+- `node standalone.mjs` builds the standalone test file. Compare the same eight bars of Pocket against the published version, with identical settings. Listen through a stop and restart. Record listening results separately.
+- `replay(entry)` reconstructs the scheduled score from the applied inputs. It does not render audio. A changed seed should affect only the logged draws until later stages.
+
 # Endless Music · Seven · 04.2 / 04.3
 
 Run `py -m http.server 8000` on Windows or `python3 -m http.server 8000` elsewhere. Open http://localhost:8000/ in Chrome. The standalone HTML edition also runs directly.
