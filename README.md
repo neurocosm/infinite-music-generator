@@ -1,3 +1,33 @@
+# Seven · AISME 09 · Ensemble
+
+Open Seven-Ensemble.html and press Play. All seven compositions now expose the Band menu, Improvisation, Evolution, seed controls and Decision trace in Layered mode. Start with Still Water, then try full Suspension. Use the trace to find a reply and the bar it came from. Set Improvisation to zero for the written arrangement.
+
+## Listening guide
+
+Seven-Ensemble.mp3 contains eight 20-second excerpts at default settings, seed 1986. They are individually peak-normalized stereo previews. Drums and bass are approximate, and the offline Rhodes omits live reverb. These excerpts do not demonstrate the live transition engine.
+
+| Start | Song | Lead and reply |
+|---|---|---|
+| 0:00 | Pocket | Guitar and Rhodes, with tom echoes |
+| 0:20 | Midnight Windows | Guitar to Rhodes |
+| 0:40 | Amber Coast | Pan flute to Rhodes |
+| 1:00 | Afterglow | Guitar to pad |
+| 1:20 | Sunday Morning | Rhodes to guitar |
+| 1:40 | Distant Satellites | Guitar to bowl |
+| 2:00 | Still Water | Pan flute to handpan |
+| 2:20 | Still Water in Suspension | The same players use floating attacks |
+
+## Scope
+
+Pocket keeps its full metered planner. The other six charts and full Suspension use a lighter planner. It holds up to three relative pitches for five bars, maps a reply to the current harmony within the responder's range and preserves attack times and the rhythm section. Velvet and Spark influence patience, response likelihood, touch and sustain. For these charts the Stage 06 menu option selects neutral phrasing. The deeper Pocket transformations and drum echoes remain specific to Pocket. Partial Suspension bypasses new dialogue while the texture changes. Switching compositions starts a fresh performance. Continuous ACME lineup rotation remains future work.
+
+## Verification
+
+With Node 24, run node standalone.mjs to rebuild, node tests/ensemble.mjs for seven charts and node tests/audition.mjs preview.raw for interleaved stereo float32 at 32 kHz. The suite covers register boundaries, score replay, muted parts, resets, rapid changes, protected rests and three simulated hours per song. Live Chrome and Pixel listening and transition review are pending before public release.
+
+## Development history
+
+The guides below describe earlier builds.
 # Seven · AISME 08 · Conductor controls
 
 Open Seven-Conductor-08.html in Chrome. Select Pocket and Layered. The Band section includes two sliders, a seed and an expandable decision trace. Edits apply at the next uncommitted bar. Reset globals restores 65 Improvisation and 50 Evolution.

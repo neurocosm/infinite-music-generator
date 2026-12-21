@@ -474,3 +474,90 @@ export function directBand(state,bar,ctx){
   movement:!allowed?'Chart':direction>0?'Upward':'Downward'}
  return result
 }
+
+// Stage 09. Melodic permissions in score order, with inclusive MIDI ranges.
+// In Suspension only the existing unmetered attacks can carry an idea.
+export const seats=[
+ [['guitar',60,79],['keys',52,76]],
+ [['guitar',60,76],['keys',55,72]],
+ [['flute',65,81],['keys',55,74]],
+ [['guitar',57,76],['pad',48,67]],
+ [['keys',55,75],['guitar',60,79]],
+ [['guitar',59,76],['bowl',48,67]],
+ [['flute',62,81],['handpan',50,69]]
+]
+export function conductAlbum(state,bar,ctx){
+ const {songId:id,index,mix,profile,improvisation=65,evolution=50}=ctx
+ if(index<=state.last)return {state,bar}
+ const floating=bar.controls.depth===100
+ if(!id&&!floating){
+  const r=directBand(state,bar,ctx)
+  r.state.motifTurn=null
+  return r
+ }
+ const block=evolution?Math.floor(index/(8*Math.ceil((101-evolution)/26))):0
+ const draw=(key,i=index)=>drawFor(state.seed,id,i,'album',key)
+ const style=lineups[profile]?.keys
+ const direction=(draw('direction',0)<.5?-1:1)*(block%2?-1:1)
+ const seatsHere=seats[id]
+ const audible=p=>mix.master>0&&mix.tracks[p]?.audible&&mix.tracks[p].level>0
+ const active=bar.mode==='Layered'&&!ctx.closing&&!bar.excursion&&
+  (!bar.controls.depth||floating)&&bar.ending!=='Phrase break'&&improvisation>0
+ const prior=state.motifTurn
+ const same=active&&state.last===index-1&&prior?.floating===floating
+ const chance=bar.controls.Interaction/100
+ const source=same&&prior.call&&chance&&audible(prior.call.part)&&
+  index-prior.call.index<=5?prior.call:null
+ let next={floating,until:same?prior.until:0,call:source}
+ function finish(events=bar.events,action='support',lead=null,origin=null){
+  const result=observe(state,{...bar,events},ctx)
+  const entry=result.state.history.at(-1)
+  entry.intent={action,lead,origin}
+  entry.conductor={seed:state.seed,profile,improvisation,evolution,block,
+   movement:floating?'Suspended':active?(direction>0?'Rising':'Falling'):'Chart',
+   edited:events.filter((e,j)=>e.pitch!==bar.events[j].pitch).length}
+  Object.assign(result.state,{motifTurn:active?next:null,turn:null,echo:null,memory:[],bond:0})
+  return result
+ }
+ if(!active||index<next.until)return finish()
+ const isReply=!!source
+ const role=isReply?1-source.role:0
+ const [part,low,high]=seatsHere[role]
+ if(!audible(part)||bar.ending.includes(part))return finish()
+ if(isReply&&draw('respond')>Math.min(1,chance*(1+(style?.sociability??.5))))return finish()
+ if(!isReply&&draw('call')>improvisation/100)return finish()
+ const hits=bar.events.filter(e=>e.part===part&&Number.isFinite(e.pitch)&&
+   (!floating||e.voice==='ambient'||e.voice==='library'))
+ // Only move the top voice of a chord, retaining the comping underneath.
+ const lead=hits.filter(e=>!hits.some(h=>h.step===e.step&&h.pitch>e.pitch))
+  .sort((a,b)=>a.step+a.offset-b.step-b.offset).slice(0,3)
+ if(!lead.length)return finish()
+ const pool=[...new Set(voicings[bar.chord].flatMap(n=>[n-12,n,n+12,n+24])
+  .filter(n=>n>=low&&n<=high))].sort((a,b)=>a-b)
+ const replacements=new Map(),line=[]
+ for(const [j,e] of lead.entries()){
+  const other=hits.filter(h=>h.step===e.step&&h!==e)
+  const choices=pool.filter(n=>other.every(h=>n>h.pitch))
+  if(!choices.length)continue
+  const ref=source?.line[j%source.line.length]
+  const goal=isReply?low+(high-low)*ref:
+   e.pitch+direction*(2+Math.floor(draw('jump'+j)*improvisation/22))
+  const alternatives=choices.filter(n=>n!==e.pitch)
+  const pitch=(alternatives.length&&!isReply?alternatives:choices)
+   .sort((a,b)=>Math.abs(a-goal)-Math.abs(b-goal))[0]
+  line.push((pitch-low)/(high-low))
+  const touch=style?(style.patience-.5)*.32:0
+  replacements.set(e,{...e,pitch,velocity:e.velocity*(1+touch*(j?-.6:.6)),
+   durationSteps:e.durationSteps*(1-(style?.risk??0)*(floating?.07:.18))})
+ }
+ if(!line.length)return finish()
+ if(!isReply&&chance){
+  next.call={index,role,part,line}
+  next.until=index+1+Number(draw('wait')<(style?.patience??.5))
+ }else{
+  next.call=null
+  next.until=index+2+Math.floor(draw('rest')*3)
+ }
+ return finish(bar.events.map(e=>replacements.get(e)??e),isReply?'answer':'initiate',part,
+  isReply?source.index+1:null)
+}

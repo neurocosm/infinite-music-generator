@@ -169,7 +169,7 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 </div>
 <div class="actions8"><label>Seed <input id="seed8" type="number" min="0" max="4294967295" value="1986"></label>
 <button id="repeat8">Replay seed</button><button id="new8">New seed</button></div>
-<small>Replay restarts Pocket with the current settings. New seed starts a fresh take.</small>
+<small>Replay restarts the song with the current settings. New seed starts a fresh take.</small>
 <details><summary>Decision trace</summary><div id="trace8">Press Play to follow the band.</div></details>
 </section>
 
@@ -194,7 +194,7 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <footer><span role="status" id="status">Ready</span><span>4/4 · Seven</span></footer>
 </main>
 <script type="module">
-import {renderPlan,beginPerformance,directBand} from './improv.js'
+import {renderPlan,beginPerformance,conductAlbum} from './improv.js'
 import {library,playVoice} from './voices.js'
 import {songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
 import {instrument} from './audio.js'
@@ -331,8 +331,8 @@ function editor(){
  $('reset').disabled=$('mode').value==='Original'
 }
 function describeBand(){
- $("personalities").hidden=$("mode").value!=="Layered"||songId!==0
- $("character").textContent=({velvet:"Patient replies · long notes · descending toms",spark:"Quick replies · clipped notes · rising toms",classic:"Original phrasing"})[$("lineup").value]
+ $("personalities").hidden=$("mode").value!=="Layered"
+ $("character").textContent=({velvet:"Patient replies · longer notes",spark:"Quick replies · shorter notes",classic:"Original phrasing"})[$("lineup").value]
 }
 $("lineup").onchange=()=>{describeBand();change()}
 function change(){
@@ -358,7 +358,7 @@ function remember(){
  memories.set(songId,{target:{...target},parts:structuredClone(settings),levels:tracks.map(id=>$(id+'Level').value),mute:tracks.map(id=>$(id).ariaPressed)})
 }
 function loadSong(id,reset=false){
- if(reset&&!id)resetChoices()
+ if(reset)resetChoices()
  const song=songs[id]
  songId=id
  $('song').value=id
@@ -415,7 +415,7 @@ function observeCommittedBar(s,index,bar){
  const mix={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
   level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
  }]))}
- const result=directBand(s.performance,bar,{songId,index,settings,mix,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
+ const result=conductAlbum(s.performance,bar,{songId,index,settings,mix,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
  s.performance=result.state
  result.bar.conductor=result.state.history.at(-1).conductor
  result.bar.intent=result.state.history.at(-1).intent
@@ -429,14 +429,15 @@ function draw(n){
  const data=session?.bars.get(index)??arrange(index)
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
  $('ending').textContent=data.mode==='Original'?'Reference':'Beat 4 · '+data.ending
- if(data.intent?.origin)$("cue").textContent=(data.intent.action==="echo"?"Toms echo":"Rhodes · "+data.intent.kind)+" · bar "+data.intent.origin
+ if((songId||data.controls.depth===100)&&data.intent?.lead)$("cue").textContent=registry[data.intent.lead].title+(data.intent.origin?" answers bar "+data.intent.origin:" leads")
+ else if(data.intent?.origin)$("cue").textContent=(data.intent.action==="echo"?"Toms echo":"Rhodes · "+data.intent.kind)+" · bar "+data.intent.origin
  else if(data.intent&&data.intent.action!=="support")$("cue").textContent=({initiate:"Guitar asks",rest:"Leaving space",answer:"Keys answer",develop:"Keys develop",resolve:"Settling"})[data.intent.action]
  if(data.tension?.target){
   const beat=n%16
   $("cue").textContent=beat<data.tension.step?"Rhodes · building":beat<data.tension.resolve?"Rhodes · tension":"Rhodes · release"
  }
  const d=data.conductor
- $('trace8').textContent=d?['Bar '+(index+1),'Seed '+d.seed,d.profile,'Improvisation '+d.improvisation,'Evolution '+d.evolution,d.movement,d.edited+' guitar notes changed',data.intent.action,data.intent.origin?'from bar '+data.intent.origin:''].filter(Boolean).join(' · '):'Press Play to follow the band.'
+ $('trace8').textContent=d?['Bar '+(index+1),'Seed '+d.seed,d.profile,'Improvisation '+d.improvisation,'Evolution '+d.evolution,d.movement,d.edited+' notes changed',data.intent.action,data.intent.origin?'from bar '+data.intent.origin:''].filter(Boolean).join(' · '):'Press Play to follow the band.'
  const current=data.controls
  const depth=current.depth
  const goal=requestDepth()
