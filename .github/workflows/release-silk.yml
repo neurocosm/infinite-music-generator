@@ -1,0 +1,34 @@
+name: Publish verified Seven Silk v0.5.0
+on:
+  push:
+    branches: [release/publish-silk-0.5.0]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3fc621bf71af147d701343696870794ed160438f
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Seven-Silk
+          run-id: 50707702828
+          github-token: ${{ github.token }}
+          path: dist
+      - name: Publish verified artifact and check tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "3fc621bf71af147d701343696870794ed160438f"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/50707702828 --jq .conclusion)" = success
+          node standalone.mjs reference.html
+          cmp reference.html dist/Seven-Silk.html
+          sed '/^## Release checklist/,$d' RELEASE.md > notes.md
+          gh release create v0.5.0 dist/Seven-Silk.html --target 3fc621bf71af147d701343696870794ed160438f --title "Seven Silk v0.5.0" --notes-file notes.md
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/v0.5.0 --jq .sha)" = "3fc621bf71af147d701343696870794ed160438f"
+          gh release view v0.5.0 --json url,assets --jq '.url, .assets[].name'
