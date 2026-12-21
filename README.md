@@ -19,7 +19,7 @@ Seven-Ensemble.mp3 contains eight 20-second excerpts at default settings, seed 1
 
 ## Scope
 
-Pocket keeps its full metered planner. The other six charts and full Suspension use a lighter planner. It holds up to three relative pitches for five bars, maps a reply to the current harmony within the responder's range and preserves attack times and the rhythm section. Velvet and Spark influence patience, response likelihood, touch and sustain. For these charts the Stage 06 menu option selects neutral phrasing. The deeper Pocket transformations and drum echoes remain specific to Pocket. Partial Suspension bypasses new dialogue while the texture changes. Switching compositions starts a fresh performance. Continuous ACME lineup rotation remains future work.
+Pocket keeps its full metered planner. The other six charts and full Suspension use a lighter planner. It holds up to three relative pitches for five bars, maps a reply to the current harmony within the responder's range and preserves attack times and the rhythm section. Velvet and Spark influence patience, response likelihood, touch and sustain. For these charts the Silk menu option selects neutral phrasing. The deeper Pocket transformations and drum echoes remain specific to Pocket. Partial Suspension bypasses new dialogue while the texture changes. Switching compositions starts a fresh performance. Continuous ACME lineup rotation remains future work.
 
 ## Verification
 

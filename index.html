@@ -163,7 +163,7 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <input id="depth" type="range" value="100"><span>Grounded</span><span>Timeless</span></label>
 </section>
 <section id="desk"><header><strong>Conductor</strong><span id="ending"></span><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
-<section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Stage 06</option></select></label> <span id="character" style="font-size:13px;color:#aed1c9"></span><div class="choices8">
+<section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Silk</option></select></label> <span id="character" style="font-size:13px;color:#aed1c9"></span><div class="choices8">
 <label>Improvisation <output id="amountRead">65</output><input id="amount8" type="range" min="0" max="100" value="65"><small>Written → freer phrasing</small></label>
 <label>Evolution <output id="evolveRead">50</output><input id="evolve8" type="range" min="0" max="100" value="50"><small>Hold → change every 8 bars</small></label>
 </div>
@@ -437,7 +437,7 @@ function draw(n){
   $("cue").textContent=beat<data.tension.step?"Rhodes · building":beat<data.tension.resolve?"Rhodes · tension":"Rhodes · release"
  }
  const d=data.conductor
- $('trace8').textContent=d?['Bar '+(index+1),'Seed '+d.seed,d.profile,'Improvisation '+d.improvisation,'Evolution '+d.evolution,d.movement,d.edited+' notes changed',data.intent.action,data.intent.origin?'from bar '+data.intent.origin:''].filter(Boolean).join(' · '):'Press Play to follow the band.'
+ $('trace8').textContent=d?['Bar '+(index+1),'Seed '+d.seed,({classic:"Silk",velvet:"Velvet",spark:"Spark"})[d.profile],'Improvisation '+d.improvisation,'Evolution '+d.evolution,d.movement,d.edited+' notes changed',data.intent.action,data.intent.origin?'from bar '+data.intent.origin:''].filter(Boolean).join(' · '):'Press Play to follow the band.'
  const current=data.controls
  const depth=current.depth
  const goal=requestDepth()
