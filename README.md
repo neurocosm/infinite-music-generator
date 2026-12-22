@@ -1,3 +1,22 @@
+# ACME 02 · Evolving SHAPE
+
+Development preview built on ACME 01. Open ACME-Shape.html in Chrome, choose a composition in Layered mode, switch on Evolving SHAPE and press Play. The current public build remains Seven Silk.
+
+## Try it
+
+1. Start Pocket with Velvet, seed 1986, Metamorphosis off and Amount 100. Open Guitar under Shape. Compare the tone and vibrato around bar 9 with the first phrase. Compare Shape-Off.mp3 and Shape-On.mp3 at about 0:27. Both previews last 16 bars, use the same gain and approximate the bass and drums without the live Rhodes room.
+2. Try Still Water with both switches on. Metamorphosis controls the arrangement. Evolving SHAPE varies the individual instruments. Changing the seed changes both sets of decisions. The existing Evolution control still governs melodic changes.
+3. Select a track to see base → current values before global Mood and Energy adjustments. Move a SHAPE slider to hold it at your chosen value for this song. Release holds clears all holds for the current song. Reset clears the selected instrument’s holds and restores its factory settings. Restore song mix clears that song’s holds and turns off both switches.
+4. Turn Evolving SHAPE off or set Amount to zero. Variation fades back at up to five slider points per bar, within five bars. The mixer, tempo and base values stay under your control. The switch starts off, defaults to 60% Amount, follows song changes and is bypassed in Original mode.
+
+## Implementation and tests
+
+Each active instrument draws two target fields per eight-bar cycle, with independent start offsets and smooth movement separated by pauses. Some previous targets can still be returning. At full amount, excursions are capped by field, from five points for swing to 25 for tone. Manual holds, zero density, muted parts, solo and zero track levels are respected. Only parameters used by the active synthesis and score affect the sound. Changes to density can cross note thresholds. Stop and replay with unchanged settings for repeatable decisions.
+
+Run node standalone.mjs under Node 24. Run node tests/evolving.mjs and node tests/switch.mjs for bounds and simulated controls. Run node tests/shape-preview.mjs Shape- for two 32 kHz stereo float32 PCM files. Desktop Chrome and Pixel listening are pending.
+
+## Earlier preview
+
 # ACME 01 · Metamorphosis across Seven
 
 Run `node standalone.mjs` under Node 24 and open ACME-Seven.html. Choose any song in Layered mode, turn on Metamorphosis and press Play. The switch starts off and follows playback through the album. Each song gets its own mix and reserves its own manual track choices. Original mode bypasses automation. Seven Silk v0.5.0 remains the public release during review.

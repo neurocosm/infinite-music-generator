@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • ACME 01</title>
+<title>Endless Music • ACME 02</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -144,6 +144,17 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 #morphPanel [hidden]{display:none}
 button.autoPart[aria-pressed],button.autoPart{opacity:1;text-decoration:none;border-color:#65d4b8}
 button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-spacing:1px;color:#89e2ce}
+#evolutionPanel{background:#262337;gap:12px}
+#evolutionPanel button,#releaseShape{width:auto;min-height:40px;padding:0 12px}
+#shapeSwitch{border-color:#c5afff;color:#e1d7ff}
+#shapeSwitch[aria-checked=true]{color:#211634;background:#c5afff}
+#evolutionPanel label{font-size:14px;flex-wrap:wrap;margin:0}
+#shapeReport,#shapeHelp{font:13px/1.5 system-ui;color:#d3c9e6;width:100%}
+#shapeHelp{padding:10px 18px;box-sizing:border-box}
+#shapeHelp[hidden]{display:none}
+#panel output{font-size:12px;white-space:nowrap}
+#panel label{grid-template-columns:minmax(0,1fr);margin:0}
+#panel output{padding:3px 0 0;min-height:15px}
 </style>
 <main>
 <header><strong>∞ &nbsp; Endless Music</strong><span> AISME 03 · Conversation</span></header>
@@ -173,12 +184,17 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
 <input id="depth" type="range" value="100"><span>Grounded</span><span>Timeless</span></label>
 </section>
 <section id="morphPanel">
- <div><small>ACME 01 · All seven songs</small><br>
+ <div><small>ACME 02 · All seven songs</small><br>
  <button id="morph" role="switch" aria-checked="false">Metamorphosis · Off</button></div>
  <div id="morphInfo"><strong id="passageName">Your mix</strong>
  <div id="passagePlayers">Let the arrangement change as you listen.</div></div>
 
  <div id="morphHint" hidden>Auto tracks follow the arrangement. Tap a track to mute it, then tap again to keep it on. <button id="rejoin">Resume automation</button></div>
+</section>
+<section id="evolutionPanel">
+ <button id="shapeSwitch" role="switch" aria-checked="false">Evolving SHAPE · Off</button>
+ <label>Amount <input type="range" id="shapeAmount" value="60" min="0" max="100"><output id="amountShape">60%</output></label>
+ <div id="shapeReport">Keep your settings or let individual players vary their touch.</div>
 </section>
 <section id="desk"><header><strong>Conductor</strong><span id="ending"></span><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
 <section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Silk</option></select></label> <span id="character" style="font-size:13px;color:#aed1c9"></span><div class="choices8">
@@ -203,15 +219,17 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
 <small>Tap a name to mute or enable · Solo isolates a track</small>
 </section>
 <div id="editor"><small>Shape</small><div id="tabs"></div></div>
+<div id="shapeHelp" hidden>Base → current · Edit a slider to hold it for this song. <button id="releaseShape">Release holds</button></div>
 <section id="panel"></section>
 <div id="phrase"><button id="jazz">Mellow jazz</button><span id="hint">Busyness adds notes. Movement sets their range.</span></div>
 <div id="compare"><select aria-label="Arrangement" id="mode"><option>Layered</option><option>Original</option></select><span id="cue" role="status"></span><button id="reset">Reset</button></div>
 <section><nav><button id="play">▶ Play</button><button id="stop" disabled>■ Stop</button></nav>
 <label>Volume <input type="range" value="60" id="volume"></label></section>
 </article>
-<footer><span role="status" id="status">Ready</span><span>4/4 · ACME 01</span></footer>
+<footer><span role="status" id="status">Ready</span><span>4/4 · ACME 02</span></footer>
 </main>
 <script type="module">
+import {evolveShape} from './evolving.js'
 import {presetMix,passage,shade} from './metamorphosis.js'
 import {renderPlan,beginPerformance,conductAlbum} from './improv.js'
 import {library,playVoice} from './voices.js'
@@ -326,7 +344,40 @@ kitView.id='kit'
 grids[0].parentElement.after(kitView)
 for(const name of kitRows)kitView.insertAdjacentHTML('beforeend','<div class="row"><span>'+name+'</span><div class="grid">'+'<b></b>'.repeat(16)+'</div></div>')
 const groups=[['kick'],['snare'],['hat'],['ride'],['rim','shaker','tom']]
+let shapeEnabled=false,liveShape=null
+const shapeHolds=songs.map(()=>new Set())
+let holds=shapeHolds[0]
+function showShape(){
+ const original=$('mode').value==='Original'
+ $('shapeSwitch').disabled=original
+ $('shapeAmount').disabled=original
+ $('shapeSwitch').setAttribute('aria-checked',String(shapeEnabled&&!original))
+ $('shapeSwitch').textContent='Evolving SHAPE · '+(original||!shapeEnabled?'Off':'On')
+ $('amountShape').value=$('shapeAmount').value+'%'
+ const moves=liveShape?.moves??[]
+ const changing=[...new Set(moves.map(m=>registry[m.part].title))]
+ $('shapeReport').textContent=original?'Available in Layered mode':changing.length?
+  (shapeEnabled?'Moving · ':'Returning · ')+changing.join(' · '):
+  shapeEnabled?'Waiting for the next variation':'Your SHAPE settings'
+ $('shapeHelp').hidden=original||(!shapeEnabled&&!holds.size&&!moves.length)
+ $('releaseShape').disabled=!holds.size
+ $('releaseShape').textContent='Release holds ('+holds.size+')'
+ for(const [key,base] of Object.entries(settings[selected])){
+  const el=$(key+'Value')
+  if(!el)continue
+  const held=holds.has(selected+'.'+key)
+  const current=liveShape?.settings[selected][key]??base
+  el.value=held?base+' · held':current===base?String(base):base+' → '+current
+ }
+}
+$('shapeSwitch').onclick=()=>{shapeEnabled=!shapeEnabled;showShape();refresh()}
+$('shapeAmount').oninput=()=>{showShape();refresh()}
+$('releaseShape').onclick=()=>{holds.clear();showShape();change()}
+function holdField(part,key){
+ if(shapeEnabled||liveShape?.moves.length)holds.add(part+'.'+key)
+}
 $('jazz').onclick=()=>{
+ for(const key in settings.bass)holdField('bass',key)
  settings.bass={Busyness:30,Movement:65,Length:80,Dynamics:40,Humanization:25,Variation:35}
  editor()
  change()
@@ -342,11 +393,14 @@ function editor(){
   $('panel').insertAdjacentHTML('beforeend','<label>'+name+'<output id="'+name+'Value">'+value+'</output><input type="range" id="'+name+'" value="'+value+'"></label>')
   $(name).disabled=$('mode').value==='Original'
   $(name).oninput=()=>{
+   holdField(selected,name)
    settings[selected][name]=Number($(name).value)
    $(name+'Value').value=$(name).value
+   showShape()
    change()
   }
  }
+ showShape()
  $('reset').disabled=$('mode').value==='Original'
 }
 function describeBand(){
@@ -367,6 +421,7 @@ $('mode').onchange=()=>{
  soloState()
  syncSwitch();editor();change()}
 $('reset').onclick=()=>{
+ for(const key in settings[selected])holds.delete(selected+'.'+key)
  settings[selected]={...registry[selected].initial}
  editor()
  change()
@@ -413,6 +468,9 @@ function remember(){
 }
 function loadSong(id,reset=false){
  if(reset)resetChoices()
+ holds=shapeHolds[id]
+ liveShape=null
+ if(reset){holds.clear();shapeEnabled=false}
  pinned=pins[id]
  songMix=presetMix(id)
  if(reset){
@@ -484,8 +542,23 @@ function observeCommittedBar(s,index,bar){
  const mixSnapshot={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
   level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
  }]))}
- const result=conductAlbum(s.performance,bar,{songId,index,settings,mix:mixSnapshot,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
+ const active=new Set(tracks.filter(id=>{
+  const t=mixSnapshot.tracks[id]
+  if(!mixSnapshot.master||!t.level)return false
+  if(solo.size||!s.scene||!automatic(id))return t.audible
+  return s.scene.start[id]>0||s.scene.end[id]>0
+ }))
+ const shaping=bar.mode==='Layered'&&!s.closing&&(shapeEnabled||s.shape?.moves.length)
+ s.shape=shaping?evolveShape(settings,{seed:s.performance.seed,songId,index,
+  amount:shapeEnabled?Number($('shapeAmount').value):0,active,held:holds,previous:s.shape?.offsets}):null
+ const effective=s.shape?.settings??settings
+ if(s.shape?.moves.length){
+  const changed=renderPlan({songId,index,settings:effective,controls:bar.controls,mode:bar.mode})
+  bar={...changed,signature:bar.signature,scene:s.scene}
+ }
+ const result=conductAlbum(s.performance,bar,{songId,index,settings:effective,mix:mixSnapshot,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
  s.performance=result.state
+ if(s.shape)result.bar.shape=s.shape
  result.bar.conductor=result.state.history.at(-1).conductor
  result.bar.intent=result.state.history.at(-1).intent
  result.bar.tension=result.state.history.at(-1).tension
@@ -506,6 +579,7 @@ function draw(n){
   $("cue").textContent=beat<data.tension.step?"Rhodes · building":beat<data.tension.resolve?"Rhodes · tension":"Rhodes · release"
  }
  if(n<0||n%16===0||data.scene!==lastScene){showMorph(data.scene??null);lastScene=data.scene}
+ if(liveShape!==data.shape){liveShape=data.shape;showShape()}
  const d=data.conductor
  $('trace8').textContent=d?['Bar '+(index+1),'Seed '+d.seed,({classic:"Silk",velvet:"Velvet",spark:"Spark"})[d.profile],'Improvisation '+d.improvisation,'Evolution '+d.evolution,d.movement,d.edited+' notes changed',data.intent.action,data.intent.origin?'from bar '+data.intent.origin:''].filter(Boolean).join(' · '):'Press Play to follow the band.'
  const current=data.controls

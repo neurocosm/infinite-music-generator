@@ -149,3 +149,23 @@ for(let i=0;i<7;i++){
  if(i===6)assert(!test.automatic('drums'))
 }
 console.log('PASS song switches, independent overrides, Original bypass')
+ids.restore.click()
+ids.shapeSwitch.click()
+ids.shapeAmount.value='100'
+ids.shapeAmount.oninput()
+ids.handpanTab.click()
+ids.Space.value='63'
+ids.Space.oninput()
+const shaped={performance:test.beginPerformance(6)}
+for(let i=0;i<12;i++){
+ if(i===4)ids.morph.click()
+ const bar=test.observeCommittedBar(shaped,i,test.arrange(i))
+ assert.equal(bar.shape.settings.handpan.Space,63)
+ assert.equal(Boolean(bar.scene),i>=4)
+}
+ids.releaseShape.click()
+ids.shapeSwitch.click()
+for(let i=12;i<18;i++)test.observeCommittedBar(shaped,i,test.arrange(i))
+assert(!shaped.shape?.moves.length)
+assert.equal(ids.Space.value,'63')
+console.log('PASS independent switches and manual SHAPE hold')
