@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • ACME 02</title>
+<title>Endless Music • ACME 03</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -155,6 +155,11 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
 #panel output{font-size:12px;white-space:nowrap}
 #panel label{grid-template-columns:minmax(0,1fr);margin:0}
 #panel output{padding:3px 0 0;min-height:15px}
+#rotationPanel{background:#302622;gap:12px}
+#rotation{border-color:#f4b987;color:#ffce9d;padding:0 12px;width:auto;min-height:42px}
+#rotation[aria-checked=true]{background:#ffbd81;color:#291d17}
+#rotationPanel label{margin:0;font-size:14px}
+#turnRead{font:13px/1.4 system-ui;color:#efccae;width:100%}
 </style>
 <main>
 <header><strong>∞ &nbsp; Endless Music</strong><span> AISME 03 · Conversation</span></header>
@@ -184,12 +189,17 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
 <input id="depth" type="range" value="100"><span>Grounded</span><span>Timeless</span></label>
 </section>
 <section id="morphPanel">
- <div><small>ACME 02 · All seven songs</small><br>
+ <div><small>ACME 03 · All seven songs</small><br>
  <button id="morph" role="switch" aria-checked="false">Metamorphosis · Off</button></div>
  <div id="morphInfo"><strong id="passageName">Your mix</strong>
  <div id="passagePlayers">Let the arrangement change as you listen.</div></div>
 
  <div id="morphHint" hidden>Auto tracks follow the arrangement. Tap a track to mute it, then tap again to keep it on. <button id="rejoin">Resume automation</button></div>
+</section>
+<section id="rotationPanel">
+ <button id="rotation" role="switch" aria-checked="false">Percussion Rotation · Off</button>
+ <label>Take turns every <select id="turnBars"><option value="4">4 bars</option><option value="8">8 bars</option></select></label>
+ <div id="turnRead" role="status">Congas · Udu · Frame drum</div>
 </section>
 <section id="evolutionPanel">
  <button id="shapeSwitch" role="switch" aria-checked="false">Evolving SHAPE · Off</button>
@@ -226,10 +236,11 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
 <section><nav><button id="play">▶ Play</button><button id="stop" disabled>■ Stop</button></nav>
 <label>Volume <input type="range" value="60" id="volume"></label></section>
 </article>
-<footer><span role="status" id="status">Ready</span><span>4/4 · ACME 02</span></footer>
+<footer><span role="status" id="status">Ready</span><span>4/4 · ACME 03</span></footer>
 </main>
 <script type="module">
 import {evolveShape} from './evolving.js'
+import {percussionMix,percussionParts,rotate,blendPercussion} from './rotation.js'
 import {presetMix,passage,shade} from './metamorphosis.js'
 import {renderPlan,beginPerformance,conductAlbum} from './improv.js'
 import {library,playVoice} from './voices.js'
@@ -427,25 +438,37 @@ $('reset').onclick=()=>{
  change()
 }
 let songId=0,sessionStart=null,fadeIn=0
-let morphOn=false,lastScene
+let morphOn=false,lastScene,rotationOn=false
+$('rotation').onclick=()=>{rotationOn=!rotationOn;showMorph()}
+$('turnBars').onchange=()=>showMorph()
 const pins=songs.map(()=>new Set())
-let pinned=pins[0],songMix=presetMix(0)
+let pinned=pins[0],songMix=percussionMix(0)
 function automatic(id){
  return Object.hasOwn(songMix,id)&&!pinned.has(id)
 }
 function showMorph(scene=session?.scene){
  const here=$('mode').value==='Layered'
+ const rotating=here&&rotationOn
+ $('rotation').disabled=$('turnBars').disabled=!here
+ $('rotation').setAttribute('aria-checked',String(rotating))
+ $('rotation').textContent='Percussion Rotation · '+(rotating?'On':'Off')
+ const turn=scene?.turn
+ const palette=percussionParts.filter(p=>p in songMix).map(p=>registry[p].title).join(' · ')
+ $('turnRead').textContent=!here?'Choose Layered mode':!rotating?palette:
+  requestDepth()===100?'Suspended':solo.size?'Solo takes priority':!turn?'Starts next bar':
+  (turn.part==='rest'?'Percussion rests':pinned.has(turn.part)||!Number($(turn.part+'Level').value)?'Manual mix':registry[turn.part].title)
+  +' · next turn at bar '+(turn.due+1)
  $('morph').disabled=!here
  $('morph').textContent='Metamorphosis · '+(here&&morphOn?'On':'Off')
  $('morph').setAttribute('aria-checked',String(here&&morphOn))
- $('morphHint').hidden=!here||!morphOn
+ $('morphHint').hidden=!here||!(morphOn||rotationOn)
  $('passageName').textContent=!here?'Choose Layered mode':scene?.name??(morphOn?'Stillness':'Your mix')
- const list=scene?tracks.filter(p=>automatic(p)&&scene.end[p]>.01&&(!solo.size||solo.has(p))&&Number($(p+'Level').value)>0&&
+ const list=scene?tracks.filter(p=>(morphOn||percussionParts.includes(p))&&automatic(p)&&scene.end[p]>.01&&(!solo.size||solo.has(p))&&Number($(p+'Level').value)>0&&
   !(requestDepth()===100&&['udu','drums','congas','frame'].includes(p))).map(p=>registry[p].title):[]
  $('passagePlayers').textContent=scene?'Auto · '+(list.join(' · ')||'No active tracks'):
   morphOn&&here?'Begins on the next bar':'Let the arrangement change as you listen.'
  for(const p of tracks){
-  const auto=here&&morphOn&&automatic(p)
+  const auto=here&&automatic(p)&&((morphOn&&p in presetMix(songId))||(rotationOn&&percussionParts.includes(p)))
   $(p).classList.toggle('autoPart',auto)
   $(p).setAttribute('aria-label',auto?'Mute automatic '+registry[p].title:'Mute '+registry[p].title)
  }
@@ -472,9 +495,10 @@ function loadSong(id,reset=false){
  liveShape=null
  if(reset){holds.clear();shapeEnabled=false}
  pinned=pins[id]
- songMix=presetMix(id)
+ songMix=percussionMix(id)
  if(reset){
   pinned.clear()
+  rotationOn=false
   morphOn=false
  }
  const song=songs[id]
@@ -531,11 +555,15 @@ function arrange(index,previous,closing=false){
 }
 function observeCommittedBar(s,index,bar){
  if(bar.mode==='Original'){
-  s.scene=null
+  s.turn=s.morphScene=s.scene=null
   s.openGuests=false
   mix()
  }else{
-  s.scene=passage(s.scene,index,s.performance.seed,morphOn,songId)
+  s.morphScene=passage(s.morphScene,index,s.performance.seed,morphOn,songId)
+  s.turn=rotate(s.turn,{song:songId,index,seed:s.performance.seed,on:rotationOn,
+   bars:Number($('turnBars').value)||4,closing:s.closing,
+   blocked:percussionParts.filter(p=>pinned.has(p)||!Number($(p+'Level').value))})
+  s.scene=blendPercussion(s.morphScene,s.turn,s.scene,index,songId)
   bar.scene=s.scene
   if(s.scene&&!s.openGuests){s.openGuests=true;mix()}
  }
@@ -623,7 +651,8 @@ function mix(){
  session.master.gain.setTargetAtTime(($('volume').value/100)**2,now,.006)
 }
 for(const id of tracks)$(id).onclick=()=>{
- const wasAuto=$('mode').value!=='Original'&&(morphOn||session?.scene)&&automatic(id)
+ const wasAuto=$('mode').value!=='Original'&&automatic(id)&&
+  ((morphOn&&id in presetMix(songId))||(rotationOn&&percussionParts.includes(id)))
  if($('mode').value!=='Original'&&automatic(id))pinned.add(id)
  if(wasAuto&&!solo.has(id))$(id).ariaPressed='true'
  else if(solo.has(id)){
@@ -690,7 +719,7 @@ $('play').onclick=async()=>{
   function sound(e,t,dt){
    const data=s.bars.get(Math.floor(next/16))
    if(automatic(e.part)&&!solo.size&&s.openGuests){
-    const factor=data.scene?shade(data.scene,e,data.controls.depth):songMix[e.part]
+    const factor=data.scene&&e.part in data.scene.end?shade(data.scene,e,data.controls.depth):songMix[e.part]
     if(!factor)return
     e={...e,velocity:e.velocity*factor}
    }

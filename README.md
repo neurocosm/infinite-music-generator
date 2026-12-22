@@ -1,3 +1,29 @@
+# ACME 03 · Percussion Rotation
+
+Open ACME-Rotation.html in Chrome and turn on Percussion Rotation. Select four or eight bars per turn. Start with Pocket, Velvet and seed 1986. Leave Metamorphosis and Evolving SHAPE off for the demonstration. At 72 BPM the two previews use the same sixteen bars.
+
+| Bars | Starts | What to listen for |
+|---|---|---|
+| 1–4 | 0:00 | Preset congas fade toward udu |
+| 5–8 | 0:13 | Congas return |
+| 9–12 | 0:27 | Frame drum takes over |
+| 13–16 | 0:40 | Last frame drum strikes decay and the drum kit carries the groove |
+
+Rotate-Pocket.mp3 is the band mix. Rotate-Percussion.mp3 isolates the rotating players. The quiet ending is intentional. The preview uses approximate drums, bass and congas and omits live piano reverb.
+
+## What changes
+
+- Each composition has its own levels and pool of instruments. Distant Satellites uses udu and frame drum. Other songs also allow congas. Sparser arrangements include more chances to rest.
+- The first turn starts on the next available bar. A speed change applies to the next turn. A seeded shuffle chooses each player once per cycle and includes rests. Consecutive rests can occur. Handoffs ease in over one bar while ringing notes finish naturally.
+- Rotation takes over just the auxiliary percussion while Metamorphosis continues underneath. Turn rotation off to return to the current arrangement or your preset. Evolving SHAPE remains independent. Original mode bypasses automation and full Suspension silences rotating percussion.
+- Tap an AUTO player to mute it or tap again to keep it on. Resume automation clears manual overrides for this composition. Solo takes priority. The switch starts off. Restore song mix turns automation off.
+
+## Development
+
+Run node standalone.mjs using Node 24. Tests include tests/rotation.mjs for 7,168 simulated bars, tests/switch.mjs for the simulated transport and node tests/rotation-preview.mjs Rotate- to render stereo 32 kHz float PCM files. Live desktop and Pixel listening pending. This preview includes ACME 01 and 02.
+
+## Earlier preview
+
 # ACME 02 · Evolving SHAPE
 
 Development preview built on ACME 01. Open ACME-Shape.html in Chrome, choose a composition in Layered mode, switch on Evolving SHAPE and press Play. The current public build remains Seven Silk.

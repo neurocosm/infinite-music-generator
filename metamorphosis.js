@@ -61,10 +61,10 @@ export function passage(previous,index,seed,on,song=6){
 }
 export function shade(scene,e,depth,manual=false){
  const part=e.part,homeMix=presetMix(scene?.song??6)
- if(!scene||manual||!(part in homeMix))return 1
+ if(!scene||manual||!(part in scene.end))return 1
  // Change only new attacks. Existing voices and reverb finish naturally.
  const u=Math.min(1,Math.max(0,(e.step+(e.offset||0))/16))
  const t=u*u*(3-2*u)
  const level=scene.start[part]+(scene.end[part]-scene.start[part])*t
- return homeMix[part]===0?level*(1-depth/100):level
+ return (!homeMix[part]||(scene.rotating&&['udu','frame','congas'].includes(part)))?level*(1-depth/100):level
 }
