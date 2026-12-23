@@ -1,3 +1,30 @@
+# ACME 04 · Cover Versions
+
+Open ACME-Covers.html in Chrome. Choose Pocket in Layered mode, set the seed to 1986, enable Cover Versions beside the Band menu and press Play. Switch bands live to hear the balance change over a bar. Use Replay seed to start at the beginning with the current band and controls. Keep the other three ACME switches off for the cleanest comparison.
+
+## Seven-Bands.mp3
+
+All seven bands play the same first six bars at 72 BPM. Each preview lasts 20 seconds. The offline clips are level matched and use approximate drums, congas and bass, with no live piano room.
+
+| Start | Band | Listen for |
+|---|---|---|
+| 0:00 | Velvet | Warm keys and patient replies |
+| 0:20 | Spark | Short notes, bright guitar and offbeat accents |
+| 0:40 | Silk | Balanced instruments and smoother phrasing |
+| 1:00 | Drift | Lighter kit and longer swells |
+| 1:20 | Pocket Theory | Bass movement, tight gates and syncopation |
+| 1:40 | After Hours | Swing, darker keys and restrained guitar |
+| 2:00 | Horizon | Broad guitar swells and atmospheric pad |
+
+## Controls
+
+- The Band menu chooses the playing personality. Cover Versions starts off. Turn it on to add that band's mix, instrument choices, accents and SHAPE offsets. Song, harmony, tempo and form stay intact. Each song permits a different set of guest players.
+- Changes take effect at the next available bar. Instrument levels ease across the bar. The same band remains selected through song changes. Automatic band rotation and individual substitutes are later stages.
+- Mute or pin tracks with the existing AUTO buttons. Manual SHAPE edits hold those fields until released. Metamorphosis still shapes passages, while Percussion Rotation takes priority over the cover's auxiliary percussion mix. Evolving SHAPE varies the band's starting settings. Full Suspension suppresses guest attacks and metrical accents. Original mode bypasses cover processing.
+- Under Node 24 run node standalone.mjs to rebuild, node tests/covers.mjs to check the 49 combinations or node tests/cover-preview.mjs bands.raw to render 32 kHz interleaved stereo float32 PCM. Live Chrome and Pixel review is pending.
+
+## Earlier preview
+
 # ACME 03 · Percussion Rotation
 
 Open ACME-Rotation.html in Chrome and turn on Percussion Rotation. Select four or eight bars per turn. Start with Pocket, Velvet and seed 1986. Leave Metamorphosis and Evolving SHAPE off for the demonstration. At 72 BPM the two previews use the same sixteen bars.

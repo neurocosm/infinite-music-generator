@@ -187,3 +187,17 @@ assert(!test.automatic('udu'))
 ids.rejoin.click()
 assert(test.automatic('udu'))
 console.log('PASS independent rotation switch and manual override')
+ids.restore.click()
+ids.covers.click()
+const coversTest={performance:test.beginPerformance(0)}
+for(const [i,profile] of ['classic','velvet','spark','drift','pocketTheory','afterHours','horizon'].entries()){
+ ids.lineup.value=profile;ids.lineup.onchange()
+ const b=test.observeCommittedBar(coversTest,i,test.arrange(i))
+ assert.equal(b.scene.cover,profile)
+ assert.equal(b.coverProfile,profile)
+ assert(ids.character.textContent)
+}
+ids.covers.click()
+assert.equal(test.observeCommittedBar(coversTest,7,test.arrange(7)).scene.cover,null)
+assert(!test.observeCommittedBar(coversTest,8,test.arrange(8)).scene)
+console.log('PASS live band changes and cover bypass')
