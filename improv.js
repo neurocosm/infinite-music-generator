@@ -374,6 +374,10 @@ function musician(initiative,curiosity,sociability,patience,risk,memory,discipli
  return {initiative,curiosity,sociability,patience,risk,memory,discipline,generosity}
 }
 const lineups={
+ drift:{guitar:musician(.21,.42,.38,.94,.16,.94,.7,.9),keys:musician(.28,.36,.58,.96,.22,.88,.74,.91),drums:musician(.2,.25,.34,.8,.15,.6,.84,.88)},
+ pocketTheory:{guitar:musician(.58,.77,.74,.35,.63,.69,.95,.62),keys:musician(.49,.73,.86,.4,.58,.71,.94,.58),drums:musician(.8,.86,.9,.37,.64,.95,.94,.58)},
+ afterHours:{guitar:musician(.38,.64,.66,.76,.48,.83,.82,.69),keys:musician(.66,.75,.87,.72,.65,.91,.8,.42),drums:musician(.4,.37,.57,.76,.29,.8,.85,.8)},
+ horizon:{guitar:musician(.72,.74,.66,.78,.36,.88,.9,.46),keys:musician(.37,.48,.74,.82,.3,.84,.7,.86),drums:musician(.45,.66,.42,.78,.35,.78,.91,.7)},
  velvet:{
   guitar:musician(.32,.45,.6,.85,.22,.6,.84,.85),
   keys:musician(.4,.35,.72,.83,.42,.91,.86,.78),
