@@ -38,7 +38,7 @@ ids.seed8.value=1986;ids.amount8.value=65;ids.evolve8.value=50;ids.lineup.value=
 globalThis.Option=E
 globalThis.document={body:new E(),getElementById:k=>ids[k],createElement:()=>new E(),querySelectorAll:s=>s==='i'?[]:Array.from({length:11},()=>({children:cells(),parentElement:new E()}))}
 const js=html.split('<script type="module">')[1].split('</script>')[0].replace(/^export /mg,'')
-const test=new Function(js+';return {get:()=>session,draw,arrange,observeCommittedBar,beginPerformance,automatic}')()
+const test=new Function(js+';return {silent:()=>{instrument=()=>()=>{};playVoice=()=>{}},get:()=>session,draw,arrange,observeCommittedBar,beginPerformance,automatic}')()
 ids.bassLevel.value=41
 for(let n=0;n<7;n++){
  console.log(ids.song.value,ids.chord.textContent,ids.key.textContent)
@@ -201,3 +201,25 @@ ids.covers.click()
 assert.equal(test.observeCommittedBar(coversTest,7,test.arrange(7)).scene.cover,null)
 assert(!test.observeCommittedBar(coversTest,8,test.arrange(8)).scene)
 console.log('PASS live band changes and cover bypass')
+ids.stop.click()
+ids.song.value='0';ids.song.onchange()
+ids.restore.click()
+ids.seed8.value=1986
+ids.lineup.value='velvet'
+test.silent()
+ids.tour.value='cycle';ids.tour.onchange()
+ids.subs.value='always';ids.subs.onchange()
+ids.duration.value='-1';ids.custom.value='.1'
+ids.order.value='repeat';ids.styleChoice.value='fade'
+await ids.play.onclick()
+const origin=test.get().origin
+for(const [i,name] of ['velvet','spark','classic'].entries()){
+ if(i){c.currentTime=origin+6*i-.07;tick();await Promise.resolve()}
+ assert.equal(ids.lineup.value,name)
+ assert.equal(Number(ids.song.value),0)
+ assert(Math.abs(test.get().origin-origin-i*6)<.0001)
+ assert(ids.bill.textContent.includes(['Piano','Organ','Organ'][i]))
+}
+ids.stop.click()
+assert.equal(ids.lineup.value,'velvet')
+console.log('PASS three timed takes and replay anchor')

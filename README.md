@@ -1,3 +1,26 @@
+# ACME 05 and 06 · Continuous Band Rotation and Stand-ins
+
+Open ACME-Lineup.html in Chrome, or serve this folder over HTTP. Use Node 24 to regenerate the single file with `node standalone.mjs`.
+
+## Hear one song three ways
+
+Choose Pocket, Layered, Velvet and seed 1986. Turn Cover Versions on. Set Band rotation to In order, Stand-ins to Every take, Order to Repeat and Transition to Crossfade. For a quick test use Custom song length of 0.3 minutes (18 seconds). Press Play.
+
+1. Velvet opens with piano playing the guitar line.
+2. Spark puts organ on that line.
+3. Silk brings back the guitar and puts organ on the keys part.
+
+Band-Rotation.mp3 presents these three arrangements at 0, 20 and 40 seconds. It uses the score and guest synthesizers with approximate rhythm sounds, level matching and separate fades. Use the app to judge live transitions.
+
+## How the controls interact
+
+- Song order and band rotation run independently. Fixed keeps your chosen band. In order follows the Band menu. Shuffle plays each band once per round and avoids repeats across rounds. Selecting a band or rotation mode starts a fresh round. Stop returns to the starting band.
+- A finite song length advances the band even on Repeat. Infinite waits for a manual song change. Resolve waits for a closing phrase. Crossfade blends for 1.6 seconds. Immediate uses a short fade. The session sleep timer spans takes.
+- Cover Versions adds the band's mix and articulation. Band rotation also works with it off, using the existing improvisation profiles. Stand-ins work independently. All three controls are intended for Layered mode.
+- Occasional uses the seed and take number to invite a guest on roughly two takes in five. Every take requests one substitution. The listing shows the assigned seat. A muted, pinned or resting part can leave the guest silent. Solo and level still belong to the source track.
+- Piano and organ adapt the guitar melody. Organ can play the keys chords. Piano can take handpan, and pan flute maps udu accents to chord tones. The bass and kit keep their parts. Try Still Water with seed 1986 for the flute on the udu channel.
+- Restore song mix switches rotation and guests off. Previous version notes below describe earlier builds.
+
 # ACME 04 · Cover Versions
 
 Open ACME-Covers.html in Chrome. Choose Pocket in Layered mode, set the seed to 1986, enable Cover Versions beside the Band menu and press Play. Switch bands live to hear the balance change over a bar. Use Replay seed to start at the beginning with the current band and controls. Keep the other three ACME switches off for the cleanest comparison.

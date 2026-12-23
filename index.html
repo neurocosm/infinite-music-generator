@@ -211,7 +211,12 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
  <div id="shapeReport">Keep your settings or let individual players vary their touch.</div>
 </section>
 <section id="desk"><header><strong>Conductor</strong><span id="ending"></span><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
-<section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Silk</option><option value="drift">Drift</option><option value="pocketTheory">Pocket Theory</option><option value="afterHours">After Hours</option><option value="horizon">Horizon</option></select></label> <button id="covers" role="switch" aria-checked="false">Cover Versions · Off</button><span id="character" style="font-size:13px;color:#aed1c9"></span><div id="instrumentation"></div><div class="choices8">
+<section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Silk</option><option value="drift">Drift</option><option value="pocketTheory">Pocket Theory</option><option value="afterHours">After Hours</option><option value="horizon">Horizon</option></select></label> <button id="covers" role="switch" aria-checked="false">Cover Versions · Off</button><span id="character" style="font-size:13px;color:#aed1c9"></span><div id="instrumentation"></div>
+<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:14px 0">
+<label>Band rotation <select id="tour"><option value="fixed">Fixed</option><option value="cycle">In order</option><option value="shuffle">Shuffle</option></select></label>
+<label>Stand-ins <select id="subs"><option value="off">Off</option><option value="sometimes">Occasional</option><option value="always">Every take</option></select></label>
+<output id="bill" aria-live="polite" style="color:#ffc579"></output></div>
+<div style="color:#aed1c9;font-size:13px">Choose a finite song duration to rotate automatically. Repeat keeps the tune. The original track controls its guest.</div><div class="choices8">
 <label>Improvisation <output id="amountRead">65</output><input id="amount8" type="range" min="0" max="100" value="65"><small>Written → freer phrasing</small></label>
 <label>Evolution <output id="evolveRead">50</output><input id="evolve8" type="range" min="0" max="100" value="50"><small>Hold → change every 8 bars</small></label>
 </div>
@@ -244,12 +249,12 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
 </main>
 <script type="module">
 import {evolveShape} from './evolving.js'
-import {bands,coverMix,coverSettings,coverAccent} from './covers.js'
+import {bandOrder,sitIn,guestNote,bands,coverMix,coverSettings,coverAccent} from './covers.js'
 import {percussionMix,percussionParts,rotate,blendPercussion} from './rotation.js'
 import {presetMix,passage,shade} from './metamorphosis.js'
 import {renderPlan,beginPerformance,conductAlbum} from './improv.js'
 import {library,playVoice} from './voices.js'
-import {songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
+import {voicings,songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
@@ -419,11 +424,29 @@ function editor(){
  showShape()
  $('reset').disabled=$('mode').value==='Original'
 }
-let coverOn=false
+let coverOn=false,takeNo=0,anchorBand=null,tourSeed=null,cueTime=null
+function nextBand(){
+ return bandOrder(anchorBand||$('lineup').value,$('tour').value,tourSeed??readSeed(),takeNo+1)
+}
+function currentGuest(){
+ const player=sitIn(songs[songId].players,$('subs').value,tourSeed??readSeed(),takeNo)
+ return player&&!pinned.has(player[0])?player:null
+}
+function resetTour(){
+ takeNo=0
+ anchorBand=$('lineup').value
+ tourSeed=readSeed()
+ describeBand()
+}
+$('tour').onchange=resetTour
+$('subs').onchange=describeBand
 $('covers').onclick=()=>{coverOn=!coverOn;describeBand();showMorph();change()}
 function describeBand(){
  $("personalities").hidden=$("mode").value!=="Layered"
  const id=$('lineup').value
+ const g=currentGuest()
+ const label={piano:'Piano',organ:'Organ',flute:'Pan flute'}
+ $('bill').textContent='Take '+(takeNo+1)+' · '+bands[id].title+(g?' · '+label[g[1]]+' on '+registry[g[0]].title:' · House players')+' · Next band: '+bands[nextBand()].title
  $('character').textContent=bands[id].feel
  $('covers').textContent='Cover Versions · '+(coverOn?'On':'Off')
  $('covers').setAttribute('aria-checked',String(coverOn))
@@ -431,7 +454,7 @@ function describeBand(){
  $('instrumentation').textContent=coverOn?'Featured · '+Object.keys(lineup).filter(k=>lineup[k]>.01&&!pinned.has(k)).sort((a,b)=>lineup[b]-lineup[a]).slice(0,4).map(k=>registry[k].title).join(' · '):'Turn on Cover Versions to hear the band’s arrangement.'
  showShape()
 }
-$("lineup").onchange=()=>{describeBand();change()}
+$("lineup").onchange=()=>{resetTour();change()}
 function change(){
  if(session)$('cue').textContent='Change on next available bar'
  else {last=-2;draw(-1)}
@@ -512,6 +535,10 @@ function loadSong(id,reset=false){
  songMix=percussionMix(id)
  if(reset){
   pinned.clear()
+  $("tour").value='fixed'
+  $("subs").value='off'
+  takeNo=0
+  anchorBand=$("lineup").value
   rotationOn=false
   coverOn=false
   morphOn=false
@@ -550,13 +577,20 @@ function displayTime(elapsed=0,info=''){
 }
 $('duration').onchange=()=>{$('customBox').hidden=$('duration').value!=='-1';if(!session)displayTime()}
 $('sleep').onchange=$('custom').oninput=()=>{if(!session)displayTime()}
-function switchSong(id,manual=true){
+function switchSong(id,manual=true,at=null){
  const playing=!!session
  const fade=playing&&$('styleChoice').value==='fade'?1.6:.04
  remember()
- if(playing)stop('Changing',fade,true)
+ if(playing){
+  if($('mode').value==='Layered'){
+   $('lineup').value=nextBand()
+   takeNo++
+  }
+  cueTime=at
+  stop('Changing',at!=null&&$('styleChoice').value==='resolve'?1.2:fade,true)
+ }
  if(id!==songId||manual)loadSong(id)
- if(playing){fadeIn=fade;$('play').click()}
+ if(playing){describeBand();fadeIn=fade;$('play').click()}
 }
 $('prev').onclick=()=>switchSong((songId+songs.length-1)%songs.length)
 $('next').onclick=()=>switchSong(nextSong(songId,$('order').value==='shuffle'?'shuffle':'sequence'))
@@ -606,6 +640,10 @@ function observeCommittedBar(s,index,bar){
  const result=conductAlbum(s.performance,bar,{songId,index,settings:effective,mix:mixSnapshot,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
  s.performance=result.state
  if(cover||s.shape)result.bar.shape=s.shape??{settings:effective,moves:[]}
+ if(bar.mode==='Layered'){
+  const guest=currentGuest()
+  if(guest)result.bar.events=result.bar.events.map(e=>guestNote(e,guest,voicings[bar.chord],index))
+ }
  result.bar.coverProfile=cover
  result.bar.conductor=result.state.history.at(-1).conductor
  result.bar.intent=result.state.history.at(-1).intent
@@ -690,6 +728,9 @@ const tails=new Set()
 function stop(message='Stopped',fade=.04,keep=false){
  if(!keep){
   sessionStart=null
+  cueTime=null
+  if(anchorBand)$('lineup').value=anchorBand
+  resetTour()
   for(const bus of tails)bus.disconnect()
   tails.clear()
  }
@@ -699,12 +740,12 @@ function stop(message='Stopped',fade=.04,keep=false){
  clearInterval(old?.timer)
  cancelAnimationFrame(old?.frame)
  if(old?.master){
-  const t=ctx.currentTime
+  const t=cueTime??ctx.currentTime
   old.master.gain.cancelAndHoldAtTime(t)
   old.master.gain.linearRampToValueAtTime(0,t+fade)
   for(const node of old.active)node.stop(t+fade+.001)
   tails.add(old.master)
-  setTimeout(()=>{old.master.disconnect();tails.delete(old.master)},fade*1000+30)
+  setTimeout(()=>{old.master.disconnect();tails.delete(old.master)},(fade+t-ctx.currentTime)*1000+30)
  }
  draw(-1)
  displayTime()
@@ -715,9 +756,11 @@ function stop(message='Stopped',fade=.04,keep=false){
 $('stop').onclick=()=>stop()
 $('play').onclick=async()=>{
  if(session)return
- const s=session={active:new Set(),bars:new Map(),performance:beginPerformance(songId,readSeed()),commit:observeCommittedBar}
+ if(sessionStart===null)resetTour()
+ const s=session={at:cueTime,live:true,active:new Set(),bars:new Map(),performance:beginPerformance(songId,readSeed()),commit:observeCommittedBar}
  $('play').disabled=true
  $('stop').disabled=false
+ cueTime=null
  $('status').textContent='Starting'
  try{
   ctx??=new AudioContext()
@@ -726,8 +769,8 @@ $('play').onclick=async()=>{
   s.master=ctx.createGain()
   s.master.gain.value=0
   const entrance=ctx.createGain()
-  entrance.gain.setValueAtTime(0,ctx.currentTime)
-  entrance.gain.linearRampToValueAtTime(1,ctx.currentTime+.15+fadeIn)
+  entrance.gain.setValueAtTime(0,s.at??ctx.currentTime)
+  entrance.gain.linearRampToValueAtTime(1,(s.at??ctx.currentTime+.15)+fadeIn)
   fadeIn=0
   s.master.connect(entrance).connect(ctx.destination)
   s.bus={}
@@ -748,6 +791,7 @@ $('play').onclick=async()=>{
    if(audible(e.part)||(!solo.size&&s.openGuests&&automatic(e.part)))playVoice(ctx,s.bus[e.part],s.active,e,t,dt)
   }
   let start=ctx.currentTime+.15,dt,previous
+  if(s.at!=null)start=Math.max(ctx.currentTime,s.at)
   sessionStart??=start
   s.origin=start
   s.boundary=(i,time)=>{
@@ -763,10 +807,11 @@ $('play').onclick=async()=>{
    if(session!==s)return
    const now=ctx.currentTime
    if(s.origin!==undefined){
-    const elapsed=now-s.origin
+
     if(now-sessionStart>=seconds('sleep'))return stop('Session complete',.65)
-    if(now>=s.end||(!s.closing&&elapsed>=seconds('duration')&&$('styleChoice').value!=='resolve'))
-     return switchSong(nextSong(songId,$('order').value),false)
+    const due=s.end??(!s.closing&&$('styleChoice').value!=='resolve'?s.origin+seconds('duration'):Infinity)
+    if(now+(s.live ? .095 : 0)>=due)
+     return switchSong(nextSong(songId,$('order').value),false,Math.max(now,due))
    }
    if(ctx.state!=='running')return stop('Interrupted · Play to restart')
    while(start+(next%16)*(dt||0)<=now+.1){
@@ -781,6 +826,7 @@ $('play').onclick=async()=>{
      s.bars.delete(index-2)
     }
     const t=start+(next%16)*dt
+    if(!s.closing&&$('styleChoice').value!=='resolve'&&t>=s.origin+seconds('duration'))return
     if(t>=now){
      for(const e of s.bars.get(index).events)if(e.step===next%16)sound(e,Math.max(now,t+(e.offset||0)*dt),dt)
     }else console.warn('Missed step',next)

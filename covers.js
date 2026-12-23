@@ -55,3 +55,44 @@ export function coverAccent(profile,e,depth){
  if(!style||depth||e.part==='bass'||e.voice==='kick'||e.voice==='ambient')return 1
  return style.accent.includes(e.step)?1:.84
 }
+
+// A shuffle bag starts with the selected band. At each refill exclude
+// the outgoing player from slot one, then shuffle the remaining six.
+export function bandOrder(first,mode,seed,take){
+ const ids=Object.keys(bands)
+ if(mode==='cycle')return ids[(ids.indexOf(first)+take)%ids.length]
+ if(mode!=='shuffle'||!take)return first
+ let x=seed>>>0,last=first
+ const pick=n=>Math.floor(((x=(Math.imul(1664525,x)+1013904223)>>>0)/4294967296)*n)
+ for(let i=0;i<=take;){
+  const choices=ids.filter(k=>k!==last)
+  const head=i?choices[pick(choices.length)]:first
+  const rest=ids.filter(k=>k!==head)
+  const bag=[head]
+  while(rest.length)bag.push(rest.splice(pick(rest.length),1)[0])
+  if(take<i+bag.length)return bag[take-i]
+  last=bag.at(-1)
+  i+=bag.length
+ }
+}
+export function sitIn(players,mode,seed,take){
+ if(mode!=='always'&&(mode!=='sometimes'||(Math.imul(seed+take,2654435761)>>>0)%100>=42))return null
+ const pool=[]
+ if(players.includes('guitar'))pool.push(['guitar','piano'],['guitar','organ'])
+ if(players.includes('udu'))pool.push(['udu','flute'])
+ if(players.includes('keys'))pool.push(['keys','organ'])
+ if(players.includes('handpan'))pool.push(['handpan','piano'])
+ return pool[(seed+take)%pool.length]??null
+}
+export function guestNote(e,guest,notes,index){
+ if(!guest||guest[0]!==e.part)return e
+ const color=guest[1],flute=color==='flute',organ=color==='organ'
+ let pitch=flute?notes[(index+Math.floor(e.step/4))%notes.length]+12:e.pitch
+ const low=flute?65:organ?48:52
+ while(pitch<low)pitch+=12
+ while(pitch>low+24)pitch-=12
+ return {...e,voice:'library',color,pitch,tone:e.voice==='string'||e.voice==='tine'?(e.tone??e.brightness)/100:e.tone??.5,space:e.space??e.room??((e.echo??e.reverb??38)/100),
+  offset:(e.offset||0)+(organ?.052:flute?.08:.012),
+  durationSteps:Math.min(16-e.step,flute?3.6:organ?Math.min(7,e.durationSteps*1.2):Math.min(5,e.durationSteps*.86)),
+  velocity:e.velocity*(flute?.59:organ?.55:.85)}
+}
