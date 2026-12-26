@@ -374,6 +374,10 @@ function musician(initiative,curiosity,sociability,patience,risk,memory,discipli
  return {initiative,curiosity,sociability,patience,risk,memory,discipline,generosity}
 }
 const lineups={
+ drift:{guitar:musician(.21,.42,.38,.94,.16,.94,.7,.9),keys:musician(.28,.36,.58,.96,.22,.88,.74,.91),drums:musician(.2,.25,.34,.8,.15,.6,.84,.88)},
+ pocketTheory:{guitar:musician(.58,.77,.74,.35,.63,.69,.95,.62),keys:musician(.49,.73,.86,.4,.58,.71,.94,.58),drums:musician(.8,.86,.9,.37,.64,.95,.94,.58)},
+ afterHours:{guitar:musician(.38,.64,.66,.76,.48,.83,.82,.69),keys:musician(.66,.75,.87,.72,.65,.91,.8,.42),drums:musician(.4,.37,.57,.76,.29,.8,.85,.8)},
+ horizon:{guitar:musician(.72,.74,.66,.78,.36,.88,.9,.46),keys:musician(.37,.48,.74,.82,.3,.84,.7,.86),drums:musician(.45,.66,.42,.78,.35,.78,.91,.7)},
  velvet:{
   guitar:musician(.32,.45,.6,.85,.22,.6,.84,.85),
   keys:musician(.4,.35,.72,.83,.42,.91,.86,.78),
@@ -560,4 +564,93 @@ export function conductAlbum(state,bar,ctx){
  }
  return finish(bar.events.map(e=>replacements.get(e)??e),isReply?'answer':'initiate',part,
   isReply?source.index+1:null)
+}
+
+// ACME 07. Work only on committed events after stand-ins have been assigned.
+// Retain onset intervals and contour, never old voices or absolute pitches.
+export function chemistry(memory,bar,{index,seed,songId,profile,amount,active,guest='',closing=false}){
+ const identity=[songId,profile,guest,seed].join('/')
+ const fresh=()=>({identity,trust:0,archive:[],kick:null,last:-4})
+ if(!amount||closing||bar.mode!=='Layered'||bar.controls.depth>0)return {bar,memory:null}
+ const m=memory?.identity===identity?memory:fresh()
+ const chance=key=>drawFor(seed,songId,index,identity,key)
+ const strength=amount/100
+ const events=bar.events.map(e=>({...e}))
+ const part=p=>active.has(p)?events.filter(e=>e.part===p&&e.velocity>0).sort((a,b)=>a.step-b.step):[]
+ const drums=part('drums'),bass=part('bass'),messages=[]
+ const accents=drums.filter(e=>['kick','snare','tom'].includes(e.voice)&&e.velocity>.15)
+ const kick=accents.find(e=>e.voice==='kick'&&e.step%4!==0)?.step
+ const safe=!bar.excursion&&bar.ending!=='Phrase break'
+ const trust=Math.min(1,m.trust*.91+(drums.length&&bass.length&&kick!=null ? .16 : 0))
+ if(safe&&drums.length&&bass.length&&m.kick!=null&&chance('lock')<strength*(.55+trust*.45)){
+  const hit=bass.find(e=>e.step===m.kick)
+  if(hit){
+   hit.velocity=Math.min(.95,hit.velocity*(1+.36*strength))
+   messages.push('Bass accents the previous kick pattern')
+  }else{
+   const move=bass.find(e=>e.step!==0&&e.step!==10&&Math.abs(e.step-m.kick)===1)
+   if(move&&bass.every(e=>e===move||e.step>m.kick||e.step+e.durationSteps<=m.kick)){
+    move.step=m.kick
+    move.durationSteps=Math.min(move.durationSteps,...bass.filter(e=>e.step>move.step).map(e=>e.step-move.step),16-move.step)
+    messages.push('Bass follows the previous kick')
+   }
+  }
+ }
+ let ducked=false
+ for(const p of ['congas','frame','udu'])for(const e of part(p)){
+  if(!e.color&&accents.some(d=>d.step===e.step||d.voice==='tom'&&Math.abs(d.step-e.step)<=1)){
+   e.velocity*=1-.72*strength
+   ducked=true
+  }
+ }
+ if(ducked)messages.push('Percussion leaves room for the kit')
+ const leads=['keys','handpan','guitar','flute','bowl']
+ const archive=m.archive.filter(a=>index-a.index<=96&&active.has(a.source))
+ let last=m.last
+ let recall=m.recall??-20
+ const old=index-recall>=16&&archive.find(a=>index-a.index>=40)
+ const idea=old||archive.at(-1)
+ if(safe&&idea&&index-last>=3&&index>idea.index&&(old||index-idea.index<=3)&&
+   chance('answer')<strength*(old?1:.78)){
+  const target=['guitar','flute','handpan','keys','bowl'].find(p=>p!==idea.source&&part(p).length)
+  if(target){
+   const line=part(target),first=line[0],notes=voicings[bar.chord]
+   const nextAttack=line.find(e=>e.step>first.step)?.step??16
+   const start=Math.min(first.step,14-idea.gap,target==='flute'?nextAttack-idea.gap-2:16)
+   // Replace one attack (including a chord's simultaneous notes) with a short reply.
+   const end=start+idea.gap
+   if(start>=0&&!line.some(e=>e.step!==first.step&&e.step<=end+1)){
+    const base=notes.map(n=>n+12*Math.round((first.pitch-n)/12)).sort((a,b)=>a-b)
+    const pitches=idea.up?[base[1],base[3]]:[base[2],base[0]]
+    for(const e of line)if(e.step===first.step)events.splice(events.indexOf(e),1)
+    const limit=line.find(e=>e.step>end)?.step??16
+    for(const [i,step] of [start,end].entries())events.push({...first,step,pitch:pitches[i],
+      offset:.025,durationSteps:Math.min(i?limit-end-.05:idea.gap-.05,i?3.2:2.4),
+      velocity:first.velocity*(i?.86:1.16)})
+    const names={keys:'Keys',guitar:'Guitar',handpan:'Handpan',flute:'Pan flute',bowl:'Bowl'}
+    messages.unshift(names[target]+(target==='keys'?' answer ':' answers ')+idea.source+' · bar '+(idea.index+1))
+    last=index
+    if(old){archive.shift();recall=index}
+   }
+  }
+ }
+ if(safe&&last!==index){
+  if(!active.has('keys')||!active.has('guitar'))leads.unshift('bass')
+  for(const source of leads){
+   const a=part(source)
+   const b=a.find(e=>e.step-a[0].step>=2&&e.step-a[0].step<=8)
+   if(!b&&source==='bass'&&a.length>=2){
+    const tail=a.at(-1),gap=16-tail.step
+    if(gap>=2&&gap<=8){
+     archive.push({source,index,gap,up:a[0].pitch>=tail.pitch})
+     break
+    }
+   }
+   if(!b)continue
+   archive.push({source,index,gap:b.step-a[0].step,up:b.pitch>=a[0].pitch})
+   break
+  }
+ }
+ events.sort((a,b)=>a.step-b.step)
+ return {bar:{...bar,events,exchange:messages.join(' · ')},memory:{identity,archive,kick,trust,last,recall}}
 }

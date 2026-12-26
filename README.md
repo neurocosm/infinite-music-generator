@@ -1,3 +1,180 @@
+# ACME 07 · Musical Chemistry
+
+Open ACME-Chemistry.html or serve this directory. Build the standalone player with Node 24 using `node standalone.mjs`. Choose Pocket, Layered, Velvet, seed 1986, Cover Versions on and Stand-ins off. Turn on Musical Chemistry. Try 100% Influence to hear the exchanges clearly, then 40–70% for a quieter session.
+
+## What to listen for
+
+- The bass remembers a syncopated kick from the preceding bar. Repeated contact increases the chance of a matching accent or a nearby pickup shifting into place. Downbeat anchors stay put.
+- Conga, frame drum and udu soften when their hits coincide with kit accents or sit near a tom. Influence controls how much they yield.
+- A player can trade an attack for a two-note reply, carrying over spacing and melodic direction on the current chord. Sparse lineups can take cues from bass. Read the original mixer track names in the exchange display even when a guest occupies a seat.
+- A callback can arrive 40–96 bars later. At 72 BPM that spans roughly 2:13–5:20. The display identifies the source bar. New takes, band or guest changes, bypass, solo and Suspension reset the memory. Each take starts fresh. Chemistry defaults off and is separate from the conductor controls.
+
+## Listening comparison
+
+Chemistry-0.mp3 and Chemistry-1.mp3 use the same 18-bar Pocket score, seed and shared gain with Influence at zero and 100%. Around 3 seconds keys answer guitar. Around 43 seconds guitar answers keys. These offline examples approximate rhythm sounds and omit live effects. For longer callbacks try five minutes in the app.
+
+Run `node tests/chemistry.mjs` for all seven charts, `node tests/switch.mjs` for the standalone controls or `node tests/chem-preview.mjs clip` to produce clip0.raw and clip1.raw (stereo, 32 kHz float32 little-endian).
+
+# ACME 05 and 06 · Continuous Band Rotation and Stand-ins
+
+Open ACME-Lineup.html in Chrome, or serve this folder over HTTP. Use Node 24 to regenerate the single file with `node standalone.mjs`.
+
+## Hear one song three ways
+
+Choose Pocket, Layered, Velvet and seed 1986. Turn Cover Versions on. Set Band rotation to In order, Stand-ins to Every take, Order to Repeat and Transition to Crossfade. For a quick test use Custom song length of 0.3 minutes (18 seconds). Press Play.
+
+1. Velvet opens with piano playing the guitar line.
+2. Spark puts organ on that line.
+3. Silk brings back the guitar and puts organ on the keys part.
+
+Band-Rotation.mp3 presents these three arrangements at 0, 20 and 40 seconds. It uses the score and guest synthesizers with approximate rhythm sounds, level matching and separate fades. Use the app to judge live transitions.
+
+## How the controls interact
+
+- Song order and band rotation run independently. Fixed keeps your chosen band. In order follows the Band menu. Shuffle plays each band once per round and avoids repeats across rounds. Selecting a band or rotation mode starts a fresh round. Stop returns to the starting band.
+- A finite song length advances the band even on Repeat. Infinite waits for a manual song change. Resolve waits for a closing phrase. Crossfade blends for 1.6 seconds. Immediate uses a short fade. The session sleep timer spans takes.
+- Cover Versions adds the band's mix and articulation. Band rotation also works with it off, using the existing improvisation profiles. Stand-ins work independently. All three controls are intended for Layered mode.
+- Occasional uses the seed and take number to invite a guest on roughly two takes in five. Every take requests one substitution. The listing shows the assigned seat. A muted, pinned or resting part can leave the guest silent. Solo and level still belong to the source track.
+- Piano and organ adapt the guitar melody. Organ can play the keys chords. Piano can take handpan, and pan flute maps udu accents to chord tones. The bass and kit keep their parts. Try Still Water with seed 1986 for the flute on the udu channel.
+- Restore song mix switches rotation and guests off. Previous version notes below describe earlier builds.
+
+# ACME 04 · Cover Versions
+
+Open ACME-Covers.html in Chrome. Choose Pocket in Layered mode, set the seed to 1986, enable Cover Versions beside the Band menu and press Play. Switch bands live to hear the balance change over a bar. Use Replay seed to start at the beginning with the current band and controls. Keep the other three ACME switches off for the cleanest comparison.
+
+## Seven-Bands.mp3
+
+All seven bands play the same first six bars at 72 BPM. Each preview lasts 20 seconds. The offline clips are level matched and use approximate drums, congas and bass, with no live piano room.
+
+| Start | Band | Listen for |
+|---|---|---|
+| 0:00 | Velvet | Warm keys and patient replies |
+| 0:20 | Spark | Short notes, bright guitar and offbeat accents |
+| 0:40 | Silk | Balanced instruments and smoother phrasing |
+| 1:00 | Drift | Lighter kit and longer swells |
+| 1:20 | Pocket Theory | Bass movement, tight gates and syncopation |
+| 1:40 | After Hours | Swing, darker keys and restrained guitar |
+| 2:00 | Horizon | Broad guitar swells and atmospheric pad |
+
+## Controls
+
+- The Band menu chooses the playing personality. Cover Versions starts off. Turn it on to add that band's mix, instrument choices, accents and SHAPE offsets. Song, harmony, tempo and form stay intact. Each song permits a different set of guest players.
+- Changes take effect at the next available bar. Instrument levels ease across the bar. The same band remains selected through song changes. Automatic band rotation and individual substitutes are later stages.
+- Mute or pin tracks with the existing AUTO buttons. Manual SHAPE edits hold those fields until released. Metamorphosis still shapes passages, while Percussion Rotation takes priority over the cover's auxiliary percussion mix. Evolving SHAPE varies the band's starting settings. Full Suspension suppresses guest attacks and metrical accents. Original mode bypasses cover processing.
+- Under Node 24 run node standalone.mjs to rebuild, node tests/covers.mjs to check the 49 combinations or node tests/cover-preview.mjs bands.raw to render 32 kHz interleaved stereo float32 PCM. Live Chrome and Pixel review is pending.
+
+## Earlier preview
+
+# ACME 03 · Percussion Rotation
+
+Open ACME-Rotation.html in Chrome and turn on Percussion Rotation. Select four or eight bars per turn. Start with Pocket, Velvet and seed 1986. Leave Metamorphosis and Evolving SHAPE off for the demonstration. At 72 BPM the two previews use the same sixteen bars.
+
+| Bars | Starts | What to listen for |
+|---|---|---|
+| 1–4 | 0:00 | Preset congas fade toward udu |
+| 5–8 | 0:13 | Congas return |
+| 9–12 | 0:27 | Frame drum takes over |
+| 13–16 | 0:40 | Last frame drum strikes decay and the drum kit carries the groove |
+
+Rotate-Pocket.mp3 is the band mix. Rotate-Percussion.mp3 isolates the rotating players. The quiet ending is intentional. The preview uses approximate drums, bass and congas and omits live piano reverb.
+
+## What changes
+
+- Each composition has its own levels and pool of instruments. Distant Satellites uses udu and frame drum. Other songs also allow congas. Sparser arrangements include more chances to rest.
+- The first turn starts on the next available bar. A speed change applies to the next turn. A seeded shuffle chooses each player once per cycle and includes rests. Consecutive rests can occur. Handoffs ease in over one bar while ringing notes finish naturally.
+- Rotation takes over just the auxiliary percussion while Metamorphosis continues underneath. Turn rotation off to return to the current arrangement or your preset. Evolving SHAPE remains independent. Original mode bypasses automation and full Suspension silences rotating percussion.
+- Tap an AUTO player to mute it or tap again to keep it on. Resume automation clears manual overrides for this composition. Solo takes priority. The switch starts off. Restore song mix turns automation off.
+
+## Development
+
+Run node standalone.mjs using Node 24. Tests include tests/rotation.mjs for 7,168 simulated bars, tests/switch.mjs for the simulated transport and node tests/rotation-preview.mjs Rotate- to render stereo 32 kHz float PCM files. Live desktop and Pixel listening pending. This preview includes ACME 01 and 02.
+
+## Earlier preview
+
+# ACME 02 · Evolving SHAPE
+
+Development preview built on ACME 01. Open ACME-Shape.html in Chrome, choose a composition in Layered mode, switch on Evolving SHAPE and press Play. The current public build remains Seven Silk.
+
+## Try it
+
+1. Start Pocket with Velvet, seed 1986, Metamorphosis off and Amount 100. Open Guitar under Shape. Compare the tone and vibrato around bar 9 with the first phrase. Compare Shape-Off.mp3 and Shape-On.mp3 at about 0:27. Both previews last 16 bars, use the same gain and approximate the bass and drums without the live Rhodes room.
+2. Try Still Water with both switches on. Metamorphosis controls the arrangement. Evolving SHAPE varies the individual instruments. Changing the seed changes both sets of decisions. The existing Evolution control still governs melodic changes.
+3. Select a track to see base → current values before global Mood and Energy adjustments. Move a SHAPE slider to hold it at your chosen value for this song. Release holds clears all holds for the current song. Reset clears the selected instrument’s holds and restores its factory settings. Restore song mix clears that song’s holds and turns off both switches.
+4. Turn Evolving SHAPE off or set Amount to zero. Variation fades back at up to five slider points per bar, within five bars. The mixer, tempo and base values stay under your control. The switch starts off, defaults to 60% Amount, follows song changes and is bypassed in Original mode.
+
+## Implementation and tests
+
+Each active instrument draws two target fields per eight-bar cycle, with independent start offsets and smooth movement separated by pauses. Some previous targets can still be returning. At full amount, excursions are capped by field, from five points for swing to 25 for tone. Manual holds, zero density, muted parts, solo and zero track levels are respected. Only parameters used by the active synthesis and score affect the sound. Changes to density can cross note thresholds. Stop and replay with unchanged settings for repeatable decisions.
+
+Run node standalone.mjs under Node 24. Run node tests/evolving.mjs and node tests/switch.mjs for bounds and simulated controls. Run node tests/shape-preview.mjs Shape- for two 32 kHz stereo float32 PCM files. Desktop Chrome and Pixel listening are pending.
+
+## Earlier preview
+
+# ACME 01 · Metamorphosis across Seven
+
+Run `node standalone.mjs` under Node 24 and open ACME-Seven.html. Choose any song in Layered mode, turn on Metamorphosis and press Play. The switch starts off and follows playback through the album. Each song gets its own mix and reserves its own manual track choices. Original mode bypasses automation. Seven Silk v0.5.0 remains the public release during review.
+
+## Listening guide
+
+ACME-Seven.mp3 contains seven 40-second excerpts with seed 1986. Each begins in Stillness, then moves among Ripples, Current, Bloom, Drifting and Stillness. Guest parts are possibilities across takes. They do not all appear in every excerpt.
+
+| Start | Composition | Arrangement and available guests |
+|---|---|---|
+| 0:00 | Pocket | Bass and kit hold the groove with occasional pad and udu |
+| 0:40 | Midnight Windows | Rhodes and guitar with soft frame drum and pad |
+| 1:20 | Amber Coast | Flute and congas joined by handpan or guitar |
+| 2:00 | Afterglow | Swells and drum entrances with singing bowl and Rhodes |
+| 2:40 | Sunday Morning | Soul rhythm section with flute and frame drum |
+| 3:20 | Distant Satellites | Guitar and pad with handpan and udu |
+| 4:00 | Still Water | Handpan and breath with frame drum, kit and congas |
+
+The preview uses approximate bass and drums, omits the live Rhodes room and normalizes excerpts separately. Run `node tests/seven-preview.mjs album.raw` to render 32 kHz stereo float32 PCM.
+
+## Controls and checks
+
+- AUTO lets the arrangement shape the volume of new notes around the track fader. A song may invite a guest omitted from its preset. Tap AUTO to mute a player and tap again to keep that player on. Solo takes priority. Resume automation clears these overrides only for the selected song.
+- Turn the switch off for a gradual return to your own lineup. Restore song mix resets the selected song and turns automation off. Full Suspension fades guest tracks away and preserves the underlying atmospheric texture.
+- Run `node tests/metamorphosis.mjs` and `node tests/switch.mjs` to check profiles, return behavior, independent overrides and simulated playback. Browser and Pixel listening pending.
+
+## Earlier Still Water prototype
+
+# ACME 01 · Metamorphosis
+
+Development preview for v0.6.0. The public player remains Seven Silk v0.5.0.
+
+Run `node standalone.mjs` with Node 24 and open ACME-Metamorphosis.html in Chrome. Select **Try Still Water**, turn **Metamorphosis** on, then press **Play**. It starts off by default and only operates on composition 07. For a direct comparison, switch it off while playing. The mix returns over up to two bars without stopping the transport. The existing Evolution and Improvisation controls stay independent.
+
+## Listen with seed 1986
+
+| Time | Passage | What to hear |
+|---|---|---|
+| 0:00 | Stillness | Handpan and flute over a thinning bass and pad |
+| 0:18 | Ripples | Udu and frame drum enter |
+| 0:37 | Current | Drum kit and congas join |
+| 0:55 | Stillness | Percussion recedes over two bars |
+| 1:05 | Stillness | The sparse arrangement settles |
+
+New seed varies the path and four- or six-bar holds. Bloom is a fifth possible passage. The demo ends after 18 bars. Render with `node tests/water.mjs water.raw` for stereo 32 kHz float PCM. Bass and drum sounds are approximations.
+
+## Mixer behavior
+
+- AUTO indicates permission to vary a track. A guest kit, congas or frame drum may join even though the original song preset omitted them. User mutes override automation. Tap an AUTO track to mute it and tap again to pin it on. Resume automation releases pins and restores the preset on/off choices for those tracks. Restore song mix also resets levels and disables this feature.
+- Track levels stay under manual control. Solo takes priority. Full Suspension removes the automatic guest percussion. The existing Suspension engine controls the underlying texture.
+- Changes scale new note attacks using eased interpolation. Existing notes and reverb finish naturally. No automatic SHAPE or band rotation yet.
+- Run `node tests/metamorphosis.mjs` for seeded transitions and `node tests/switch.mjs` for a simulated DOM and audio transport. Chrome and Pixel listening checks remain open.
+
+## Proposed ACME sequence
+
+1. Metamorphosis on Still Water, then review before extending.
+2. Bounded SHAPE movement around user settings.
+3. Percussion rotation across song-specific palettes.
+4. Cover arrangements with distinct band interpretations.
+5. Continuous lineup rotation including repeated songs.
+6. Guest musicians and role-aware instrument substitutions.
+7. Coordinate ensemble decisions, time remaining and listener preferences.
+
+## Previous release
+
 # Endless Music · Seven Silk
 
 [Public player](https://neurocosm.github.io/infinite-music-generator/) · [v0.5.0 release notes and checks](RELEASE.md)

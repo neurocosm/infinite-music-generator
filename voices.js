@@ -44,7 +44,7 @@ export function orchestrate(bar,index,controls,settings,chord){
 
 // Modal strikes, breath excitation, and slowly detuned oscillator pairs.
 export function renderVoice(e,dt,rate){
- const id=e.part,f=440*2**((e.pitch-69)/12),w=2*Math.PI*f/rate
+ const id=e.color??e.part,f=440*2**((e.pitch-69)/12),w=2*Math.PI*f/rate
  const duration=e.durationSteps*dt,n=Math.ceil(duration*rate)
  const out=new Float32Array(n+Math.ceil(.55*rate))
  const b=e.tone
@@ -57,6 +57,12 @@ export function renderVoice(e,dt,rate){
   const tap=air*Math.exp(-110*t)
   let y
   switch(id){
+   case 'organ':
+    y=(Math.sin(x)+.39*Math.sin(2*x)+b*.45*Math.sin(3*x)+.18*Math.sin(4*x))*(.8+.09*Math.sin(32*t))*Math.min(1,t/.048,(duration-t)/.09)
+    break
+   case 'piano':
+    y=(Math.sin(x)+.32*Math.sin(x*1.002)+b*Math.exp(-6*t)*(.8*Math.sin(x*2.002)+.48*Math.sin(x*3.008))+tap*.7)*Math.exp(-2.8*t)
+    break
    case 'handpan':
     y=Math.sin(x)+b*Math.exp(-3*t)*Math.sin(2.003*x)+.31*Math.sin(2.998*x)+tap
     break
@@ -77,7 +83,7 @@ export function renderVoice(e,dt,rate){
     y=(.55*Math.sin(.997*x)+.52*Math.sin(1.003*x)+b*.31*Math.sin(2*x))*Math.sin(Math.PI*u)**1.4
     break
   }
-  const decay={handpan:4,flute:0,udu:7,frame:6,bowl:2,pad:0}[id]
+  const decay={organ:0,piano:1,handpan:4,flute:0,udu:7,frame:6,bowl:2,pad:0}[id]
   out[i]=Math.tanh(y)*Math.exp(-decay*u)*Math.min(1,t/.003,(duration-t)/.045)*e.velocity
  }
  const right=out.slice()
