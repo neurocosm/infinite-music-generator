@@ -26,11 +26,11 @@ jobs:
             node "$test"
           done
       - name: Build standalone review copy
-        run: node standalone.mjs Seven-Silk.html
+        run: node standalone.mjs ACME-Dialects.html
       - uses: actions/upload-artifact@v4
         with:
-          name: Seven-Silk
-          path: Seven-Silk.html
+          name: ACME-Dialects
+          path: ACME-Dialects.html
           if-no-files-found: error
   pages:
     needs: verify
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - run: mkdir public && cp index.html score.js audio.js voices.js improv.js public/
+      - run: mkdir public && cp index.html score.js audio.js voices.js improv.js evolving.js metamorphosis.js rotation.js covers.js public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
@@ -61,7 +61,7 @@ jobs:
         env:
           SITE: ${{ steps.deploy.outputs.page_url }}
         run: |
-          for file in index.html audio.js voices.js score.js improv.js; do
+          for file in index.html audio.js voices.js score.js improv.js metamorphosis.js evolving.js rotation.js covers.js; do
             for attempt in {1..8}; do
               if curl -fsSL --max-time 15 "${SITE%/}/$file?v=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/live" && cmp -s "$file" "$RUNNER_TEMP/live"; then
                 echo "Verified $file"

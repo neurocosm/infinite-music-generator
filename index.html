@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Endless Music • Seven</title>
+<title>Endless Music • ACME 04</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#213638,#0d1419 75%);color:#faf4e5;font:16px system-ui;min-height:100vh;display:grid;place-items:center}
 main{width:min(92vw,760px);padding:28px 0}header,footer,section,.row{display:flex;align-items:center;gap:14px}
@@ -134,6 +134,36 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 #personalities details{width:100%;font-size:14px}
 #personalities summary{cursor:pointer;color:#85dfcc;padding:6px 0}
 @media(max-width:420px){.choices8{grid-template-columns:1fr;gap:6px}}
+#morphPanel{background:linear-gradient(105deg,#133934,#14252d);gap:14px;align-items:center}
+#morphPanel button{width:auto;padding:0 12px;min-height:40px}
+#morph{margin-top:6px;border-color:#7edac1}
+#morph[aria-checked=true]{background:#8ce2c9;color:#102521}
+#morphInfo{flex:1 1 180px}
+#passagePlayers,#morphHint{color:#bcd5cf;font:13px/1.5 system-ui}
+#morphHint{width:100%}
+#morphPanel [hidden]{display:none}
+button.autoPart[aria-pressed],button.autoPart{opacity:1;text-decoration:none;border-color:#65d4b8}
+button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-spacing:1px;color:#89e2ce}
+#evolutionPanel{background:#262337;gap:12px}
+#evolutionPanel button,#releaseShape{width:auto;min-height:40px;padding:0 12px}
+#shapeSwitch{border-color:#c5afff;color:#e1d7ff}
+#shapeSwitch[aria-checked=true]{color:#211634;background:#c5afff}
+#evolutionPanel label{font-size:14px;flex-wrap:wrap;margin:0}
+#shapeReport,#shapeHelp{font:13px/1.5 system-ui;color:#d3c9e6;width:100%}
+#shapeHelp{padding:10px 18px;box-sizing:border-box}
+#shapeHelp[hidden]{display:none}
+#panel output{font-size:12px;white-space:nowrap}
+#panel label{grid-template-columns:minmax(0,1fr);margin:0}
+#panel output{padding:3px 0 0;min-height:15px}
+#rotationPanel{background:#302622;gap:12px}
+#rotation{border-color:#f4b987;color:#ffce9d;padding:0 12px;width:auto;min-height:42px}
+#rotation[aria-checked=true]{background:#ffbd81;color:#291d17}
+#rotationPanel label{margin:0;font-size:14px}
+#turnRead{font:13px/1.4 system-ui;color:#efccae;width:100%}
+#covers{width:auto;padding:0 14px;min-height:42px;border-color:#9ed5ed}
+#covers[aria-checked=true]{background:#9ed5ed;color:#14242a}
+#instrumentation{width:100%;font:13px/1.5 system-ui;color:#bcd5cf}
+#character{display:block;width:100%}
 </style>
 <main>
 <header><strong>∞ &nbsp; Endless Music</strong><span> AISME 03 · Conversation</span></header>
@@ -162,8 +192,39 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <label id="depthBox" hidden>Depth <output id="depthRead">100%</output>
 <input id="depth" type="range" value="100"><span>Grounded</span><span>Timeless</span></label>
 </section>
+<section id="morphPanel">
+ <div><small>ACME 04 · All seven songs</small><br>
+ <button id="morph" role="switch" aria-checked="false">Metamorphosis · Off</button></div>
+ <div id="morphInfo"><strong id="passageName">Your mix</strong>
+ <div id="passagePlayers">Let the arrangement change as you listen.</div></div>
+
+ <div id="morphHint" hidden>Auto tracks follow the arrangement. Tap a track to mute it, then tap again to keep it on. <button id="rejoin">Resume automation</button></div>
+</section>
+<section id="rotationPanel">
+ <button id="rotation" role="switch" aria-checked="false">Percussion Rotation · Off</button>
+ <label>Take turns every <select id="turnBars"><option value="4">4 bars</option><option value="8">8 bars</option></select></label>
+ <div id="turnRead" role="status">Congas · Udu · Frame drum</div>
+</section>
+<section id="evolutionPanel">
+ <button id="shapeSwitch" role="switch" aria-checked="false">Evolving SHAPE · Off</button>
+ <label>Amount <input type="range" id="shapeAmount" value="60" min="0" max="100"><output id="amountShape">60%</output></label>
+ <div id="shapeReport">Keep your settings or let individual players vary their touch.</div>
+</section>
 <section id="desk"><header><strong>Conductor</strong><span id="ending"></span><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
-<section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Silk</option></select></label> <span id="character" style="font-size:13px;color:#aed1c9"></span><div class="choices8">
+<section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Silk</option><option value="drift">Drift</option><option value="pocketTheory">Pocket Theory</option><option value="afterHours">After Hours</option><option value="horizon">Horizon</option></select></label> <button id="covers" role="switch" aria-checked="false">Cover Versions · Off</button><span id="character" style="font-size:13px;color:#aed1c9"></span><div id="instrumentation"></div>
+<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:14px 0">
+<label>Band rotation <select id="tour"><option value="fixed">Fixed</option><option value="cycle">In order</option><option value="shuffle">Shuffle</option></select></label>
+<label>Stand-ins <select id="subs"><option value="off">Off</option><option value="sometimes">Occasional</option><option value="always">Every take</option></select></label>
+<output id="bill" aria-live="polite" style="color:#ffc579"></output></div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:14px;border-top:1px solid #355052;padding:14px 0">
+<label>Musical dialect <select id="dialect"><option value="native">As written</option></select></label>
+<label>Blend <input type="range" min="0" max="100" id="blend08" value="75"><output id="pct08">75%</output></label>
+<span id="feel08" style="color:#9ed5ed;font-size:14px"></span></div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid #355052">
+<button id="chem" style="width:auto;padding:0 14px" role="switch" aria-checked="false">Musical Chemistry · Off</button>
+<label>Influence <input type="range" min="0" max="100" value="70" id="influence"><output id="strength07">70%</output></label>
+<span id="exchange" style="color:#9ed5ed;font-size:14px"></span></div>
+<div style="color:#aed1c9;font-size:13px">Choose a finite song duration to rotate automatically. Repeat keeps the tune. The original track controls its guest.</div><div class="choices8">
 <label>Improvisation <output id="amountRead">65</output><input id="amount8" type="range" min="0" max="100" value="65"><small>Written → freer phrasing</small></label>
 <label>Evolution <output id="evolveRead">50</output><input id="evolve8" type="range" min="0" max="100" value="50"><small>Hold → change every 8 bars</small></label>
 </div>
@@ -185,18 +246,23 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <small>Tap a name to mute or enable · Solo isolates a track</small>
 </section>
 <div id="editor"><small>Shape</small><div id="tabs"></div></div>
+<div id="shapeHelp" hidden>Base → current · Edit a slider to hold it for this song. <button id="releaseShape">Release holds</button></div>
 <section id="panel"></section>
 <div id="phrase"><button id="jazz">Mellow jazz</button><span id="hint">Busyness adds notes. Movement sets their range.</span></div>
 <div id="compare"><select aria-label="Arrangement" id="mode"><option>Layered</option><option>Original</option></select><span id="cue" role="status"></span><button id="reset">Reset</button></div>
 <section><nav><button id="play">▶ Play</button><button id="stop" disabled>■ Stop</button></nav>
 <label>Volume <input type="range" value="60" id="volume"></label></section>
 </article>
-<footer><span role="status" id="status">Ready</span><span>4/4 · Seven</span></footer>
+<footer><span role="status" id="status">Ready</span><span>4/4 · ACME 04</span></footer>
 </main>
 <script type="module">
-import {renderPlan,beginPerformance,conductAlbum} from './improv.js'
+import {evolveShape} from './evolving.js'
+import {bandOrder,sitIn,guestNote,bands,coverMix,coverSettings,coverAccent} from './covers.js'
+import {percussionMix,percussionParts,rotate,blendPercussion} from './rotation.js'
+import {presetMix,passage,shade} from './metamorphosis.js'
+import {dialects,interpretDialect,chemistry,renderPlan,beginPerformance,conductAlbum} from './improv.js'
 import {library,playVoice} from './voices.js'
-import {songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
+import {voicings,songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
 import {instrument} from './audio.js'
 const $=id=>document.getElementById(id)
 for(let i=0;i<32;i++){
@@ -307,7 +373,40 @@ kitView.id='kit'
 grids[0].parentElement.after(kitView)
 for(const name of kitRows)kitView.insertAdjacentHTML('beforeend','<div class="row"><span>'+name+'</span><div class="grid">'+'<b></b>'.repeat(16)+'</div></div>')
 const groups=[['kick'],['snare'],['hat'],['ride'],['rim','shaker','tom']]
+let shapeEnabled=false,liveShape=null
+const shapeHolds=songs.map(()=>new Set())
+let holds=shapeHolds[0]
+function showShape(){
+ const original=$('mode').value==='Original'
+ $('shapeSwitch').disabled=original
+ $('shapeAmount').disabled=original
+ $('shapeSwitch').setAttribute('aria-checked',String(shapeEnabled&&!original))
+ $('shapeSwitch').textContent='Evolving SHAPE · '+(original||!shapeEnabled?'Off':'On')
+ $('amountShape').value=$('shapeAmount').value+'%'
+ const moves=liveShape?.moves??[]
+ const changing=[...new Set(moves.map(m=>registry[m.part].title))]
+ $('shapeReport').textContent=original?'Available in Layered mode':changing.length?
+  (shapeEnabled?'Moving · ':'Returning · ')+changing.join(' · '):
+  shapeEnabled?'Waiting for the next variation':'Your SHAPE settings'
+ $('shapeHelp').hidden=original||(!coverOn&&!shapeEnabled&&!holds.size&&!moves.length)
+ $('releaseShape').disabled=!holds.size
+ $('releaseShape').textContent='Release holds ('+holds.size+')'
+ for(const [key,base] of Object.entries(settings[selected])){
+  const el=$(key+'Value')
+  if(!el)continue
+  const held=holds.has(selected+'.'+key)
+  const current=liveShape?.settings[selected][key]??base
+  el.value=held?base+' · held':current===base?String(base):base+' → '+current
+ }
+}
+$('shapeSwitch').onclick=()=>{shapeEnabled=!shapeEnabled;showShape();refresh()}
+$('shapeAmount').oninput=()=>{showShape();refresh()}
+$('releaseShape').onclick=()=>{holds.clear();showShape();change()}
+function holdField(part,key){
+ if(coverOn||shapeEnabled||liveShape?.moves.length)holds.add(part+'.'+key)
+}
 $('jazz').onclick=()=>{
+ for(const key in settings.bass)holdField('bass',key)
  settings.bass={Busyness:30,Movement:65,Length:80,Dynamics:40,Humanization:25,Variation:35}
  editor()
  change()
@@ -323,35 +422,134 @@ function editor(){
   $('panel').insertAdjacentHTML('beforeend','<label>'+name+'<output id="'+name+'Value">'+value+'</output><input type="range" id="'+name+'" value="'+value+'"></label>')
   $(name).disabled=$('mode').value==='Original'
   $(name).oninput=()=>{
+   holdField(selected,name)
    settings[selected][name]=Number($(name).value)
    $(name+'Value').value=$(name).value
+   showShape()
    change()
   }
  }
+ showShape()
  $('reset').disabled=$('mode').value==='Original'
 }
+for(const [id,d] of Object.entries(dialects))$('dialect').add(new Option(d.name,id))
+function showDialect(){
+ const d=dialects[$('dialect').value]
+ $('blend08').disabled=!d
+ $('pct08').textContent=$('blend08').value+'%'
+ $('feel08').textContent=d?d.from+' · '+d.hint+' · Applies on the next available bar. Pauses during Suspension.':'Keep the composition’s own feel.'
+}
+$('dialect').onchange=showDialect
+$('blend08').oninput=showDialect
+showDialect()
+let chemistryOn=false
+function setChemistry(on){
+ chemistryOn=on
+ $('chem').setAttribute('aria-checked',String(on))
+ $('chem').textContent='Musical Chemistry · '+(on?'On':'Off')
+ $('chem').style.background=on?'#315e53':''
+ if(session)session.chemMemory=null
+ $('exchange').textContent=on?'Listening…':''
+}
+$('chem').onclick=()=>setChemistry(!chemistryOn)
+$('influence').oninput=()=>$('strength07').textContent=$('influence').value+'%'
+let coverOn=false,takeNo=0,anchorBand=null,tourSeed=null,cueTime=null
+function nextBand(){
+ return bandOrder(anchorBand||$('lineup').value,$('tour').value,tourSeed??readSeed(),takeNo+1)
+}
+function currentGuest(){
+ const player=sitIn(songs[songId].players,$('subs').value,tourSeed??readSeed(),takeNo)
+ return player&&!pinned.has(player[0])?player:null
+}
+function resetTour(){
+ takeNo=0
+ anchorBand=$('lineup').value
+ tourSeed=readSeed()
+ describeBand()
+}
+$('tour').onchange=resetTour
+$('subs').onchange=describeBand
+$('covers').onclick=()=>{coverOn=!coverOn;describeBand();showMorph();change()}
 function describeBand(){
  $("personalities").hidden=$("mode").value!=="Layered"
- $("character").textContent=({velvet:"Patient replies · longer notes",spark:"Quick replies · shorter notes",classic:"Original phrasing"})[$("lineup").value]
+ const id=$('lineup').value
+ const g=currentGuest()
+ const label={piano:'Piano',organ:'Organ',flute:'Pan flute'}
+ $('bill').textContent='Take '+(takeNo+1)+' · '+bands[id].title+(g?' · '+label[g[1]]+' on '+registry[g[0]].title:' · House players')+' · Next band: '+bands[nextBand()].title
+ $('character').textContent=bands[id].feel
+ $('covers').textContent='Cover Versions · '+(coverOn?'On':'Off')
+ $('covers').setAttribute('aria-checked',String(coverOn))
+ const lineup=coverOn?coverMix(null,null,songId,id,0).end:null
+ $('instrumentation').textContent=coverOn?'Featured · '+Object.keys(lineup).filter(k=>lineup[k]>.01&&!pinned.has(k)).sort((a,b)=>lineup[b]-lineup[a]).slice(0,4).map(k=>registry[k].title).join(' · '):'Turn on Cover Versions to hear the band’s arrangement.'
+ showShape()
 }
-$("lineup").onchange=()=>{describeBand();change()}
+$("lineup").onchange=()=>{resetTour();change()}
 function change(){
  if(session)$('cue').textContent='Change on next available bar'
  else {last=-2;draw(-1)}
 }
 editor()
 $('mode').onchange=()=>{
+ showMorph()
  solo.clear()
  describeBand()
  for(const id of tracks)$(id+'Solo').disabled=$('mode').value==='Original'&&!['bass','drums'].includes(id)
  soloState()
  syncSwitch();editor();change()}
 $('reset').onclick=()=>{
+ for(const key in settings[selected])holds.delete(selected+'.'+key)
  settings[selected]={...registry[selected].initial}
  editor()
  change()
 }
 let songId=0,sessionStart=null,fadeIn=0
+let morphOn=false,lastScene,rotationOn=false
+$('rotation').onclick=()=>{rotationOn=!rotationOn;showMorph()}
+$('turnBars').onchange=()=>showMorph()
+const pins=songs.map(()=>new Set())
+let pinned=pins[0],songMix=percussionMix(0)
+function automatic(id){
+ return Object.hasOwn(songMix,id)&&!pinned.has(id)
+}
+function showMorph(scene=session?.scene){
+ const here=$('mode').value==='Layered'
+ const rotating=here&&rotationOn
+ $('rotation').disabled=$('turnBars').disabled=!here
+ $('rotation').setAttribute('aria-checked',String(rotating))
+ $('rotation').textContent='Percussion Rotation · '+(rotating?'On':'Off')
+ const turn=scene?.turn
+ const palette=percussionParts.filter(p=>p in songMix).map(p=>registry[p].title).join(' · ')
+ $('turnRead').textContent=!here?'Choose Layered mode':!rotating?palette:
+  requestDepth()===100?'Suspended':solo.size?'Solo takes priority':!turn?'Starts next bar':
+  (turn.part==='rest'?'Percussion rests':pinned.has(turn.part)||!Number($(turn.part+'Level').value)?'Manual mix':registry[turn.part].title)
+  +' · next turn at bar '+(turn.due+1)
+ $('morph').disabled=!here
+ $('morph').textContent='Metamorphosis · '+(here&&morphOn?'On':'Off')
+ $('morph').setAttribute('aria-checked',String(here&&morphOn))
+ $('morphHint').hidden=!here||!(morphOn||rotationOn||coverOn)
+ $('passageName').textContent=!here?'Choose Layered mode':scene?.name??(morphOn?'Stillness':'Your mix')
+ const list=scene?tracks.filter(p=>(coverOn||morphOn||percussionParts.includes(p))&&automatic(p)&&scene.end[p]>.01&&(!solo.size||solo.has(p))&&Number($(p+'Level').value)>0&&
+  !(requestDepth()===100&&['udu','drums','congas','frame'].includes(p))).map(p=>registry[p].title):[]
+ $('passagePlayers').textContent=scene?'Auto · '+(list.join(' · ')||'No active tracks'):
+  morphOn&&here?'Begins on the next bar':'Let the arrangement change as you listen.'
+ for(const p of tracks){
+  const auto=here&&automatic(p)&&(coverOn||(morphOn&&p in presetMix(songId))||(rotationOn&&percussionParts.includes(p)))
+  $(p).classList.toggle('autoPart',auto)
+  $(p).setAttribute('aria-label',auto?'Mute automatic '+registry[p].title:'Mute '+registry[p].title)
+ }
+}
+
+$('morph').onclick=()=>{
+ morphOn=!morphOn
+ showMorph()
+}
+$('rejoin').onclick=()=>{
+ for(const p of pinned)$(p).ariaPressed=String(!songMix[p])
+ pinned.clear()
+ showMorph()
+ describeBand()
+ mix()
+}
 const memories=new Map()
 for(const [i,song] of songs.entries())$('song').add(new Option(String(i+1).padStart(2,'0')+' · '+song.title,i))
 function remember(){
@@ -359,6 +557,25 @@ function remember(){
 }
 function loadSong(id,reset=false){
  if(reset)resetChoices()
+ holds=shapeHolds[id]
+ liveShape=null
+ if(reset){holds.clear();shapeEnabled=false}
+ pinned=pins[id]
+ songMix=percussionMix(id)
+ if(reset){
+  pinned.clear()
+  setChemistry(false)
+  $('dialect').value='native'
+  $('blend08').value=75
+  showDialect()
+  $("tour").value='fixed'
+  $("subs").value='off'
+  takeNo=0
+  anchorBand=$("lineup").value
+  rotationOn=false
+  coverOn=false
+  morphOn=false
+ }
  const song=songs[id]
  songId=id
  $('song').value=id
@@ -376,7 +593,7 @@ function loadSong(id,reset=false){
  }
  Object.assign(target,neutral,{Tempo:song.bpm},song.shape,saved?.target)
  for(const k in target)$(k).value=$(k+'Out').value=target[k]
- soloState();syncSwitch();editor();change()
+ soloState();syncSwitch();editor();change();showMorph()
 }
 function seconds(id){
  const n=Number($(id).value)
@@ -393,13 +610,20 @@ function displayTime(elapsed=0,info=''){
 }
 $('duration').onchange=()=>{$('customBox').hidden=$('duration').value!=='-1';if(!session)displayTime()}
 $('sleep').onchange=$('custom').oninput=()=>{if(!session)displayTime()}
-function switchSong(id,manual=true){
+function switchSong(id,manual=true,at=null){
  const playing=!!session
  const fade=playing&&$('styleChoice').value==='fade'?1.6:.04
  remember()
- if(playing)stop('Changing',fade,true)
+ if(playing){
+  if($('mode').value==='Layered'){
+   $('lineup').value=nextBand()
+   takeNo++
+  }
+  cueTime=at
+  stop('Changing',at!=null&&$('styleChoice').value==='resolve'?1.2:fade,true)
+ }
  if(id!==songId||manual)loadSong(id)
- if(playing){fadeIn=fade;$('play').click()}
+ if(playing){describeBand();fadeIn=fade;$('play').click()}
 }
 $('prev').onclick=()=>switchSong((songId+songs.length-1)%songs.length)
 $('next').onclick=()=>switchSong(nextSong(songId,$('order').value==='shuffle'?'shuffle':'sequence'))
@@ -412,11 +636,56 @@ function arrange(index,previous,closing=false){
  return renderPlan({songId,index,settings,controls,mode,closing})
 }
 function observeCommittedBar(s,index,bar){
- const mix={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
+ const styleSeed=coverOn?[s.performance.seed,$('lineup').value]:s.performance.seed
+ if(bar.mode==='Original'){
+  s.turn=s.morphScene=s.rawScene=s.scene=null
+  s.openGuests=false
+  mix()
+ }else{
+  s.morphScene=passage(s.morphScene,index,s.performance.seed,morphOn,songId)
+  s.turn=rotate(s.turn,{song:songId,index,seed:styleSeed,on:rotationOn,
+   bars:Number($('turnBars').value)||4,closing:s.closing,
+   blocked:percussionParts.filter(p=>pinned.has(p)||!Number($(p+'Level').value))})
+  s.rawScene=blendPercussion(s.morphScene,s.turn,s.rawScene,index,songId)
+  s.scene=coverMix(s.rawScene,s.scene,songId,coverOn?$('lineup').value:null,index)
+  bar.scene=s.scene
+  if(s.scene&&!s.openGuests){s.openGuests=true;mix()}
+ }
+ const mixSnapshot={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
   level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
  }]))}
- const result=conductAlbum(s.performance,bar,{songId,index,settings,mix,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
+ const active=new Set(tracks.filter(id=>{
+  const t=mixSnapshot.tracks[id]
+  if(!mixSnapshot.master||!t.level)return false
+  if(solo.size||!s.scene||!automatic(id))return t.audible
+  return s.scene.start[id]>0||s.scene.end[id]>0
+ }))
+ const cover=coverOn&&bar.mode==='Layered'&&!s.closing?$('lineup').value:null
+ const voiced=coverSettings(settings,cover,holds,pinned)
+ const shaping=bar.mode==='Layered'&&!s.closing&&(shapeEnabled||s.shape?.moves.length)
+ s.shape=shaping?evolveShape(voiced,{seed:styleSeed,songId,index,
+  amount:shapeEnabled?Number($('shapeAmount').value):0,active,held:holds,previous:s.shape?.offsets}):null
+ const effective=s.shape?.settings??voiced
+ if(cover||s.shape?.moves.length){
+  const changed=renderPlan({songId,index,settings:effective,controls:bar.controls,mode:bar.mode})
+  bar={...changed,signature:bar.signature,scene:s.scene}
+ }
+ const result=conductAlbum(s.performance,bar,{songId,index,settings:effective,mix:mixSnapshot,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
+ result.bar=interpretDialect(result.bar,$('dialect').value,Number($('blend08').value),index,s.closing)
  s.performance=result.state
+ if(cover||s.shape)result.bar.shape=s.shape??{settings:effective,moves:[]}
+ if(bar.mode==='Layered'){
+  const guest=currentGuest()
+  if(guest)result.bar.events=result.bar.events.map(e=>guestNote(e,guest,voicings[bar.chord],index))
+ }
+ if(chemistryOn){
+  const response=chemistry(s.chemMemory,result.bar,{index,songId,active,seed:s.performance.seed,
+   profile:$('lineup').value,guest:[currentGuest()?.join('/'),result.bar.dialect].filter(Boolean).join('/'),closing:s.closing,
+   amount:solo.size?0:Number($('influence').value)})
+  s.chemMemory=response.memory
+  result.bar=response.bar
+ }
+ result.bar.coverProfile=cover
  result.bar.conductor=result.state.history.at(-1).conductor
  result.bar.intent=result.state.history.at(-1).intent
  result.bar.tension=result.state.history.at(-1).tension
@@ -427,6 +696,7 @@ function draw(n){
  last=n
  const index=Math.floor(Math.max(n,0)/16),bar=index%songs[songId].chart.length
  const data=session?.bars.get(index)??arrange(index)
+ $('exchange').textContent=chemistryOn?(data.exchange||(!session?'Ready':solo.size||data.controls.depth||!Number($('influence').value)?'Resting':'Listening…')):''
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
  $('ending').textContent=data.mode==='Original'?'Reference':'Beat 4 · '+data.ending
  if((songId||data.controls.depth===100)&&data.intent?.lead)$("cue").textContent=registry[data.intent.lead].title+(data.intent.origin?" answers bar "+data.intent.origin:" leads")
@@ -436,8 +706,10 @@ function draw(n){
   const beat=n%16
   $("cue").textContent=beat<data.tension.step?"Rhodes · building":beat<data.tension.resolve?"Rhodes · tension":"Rhodes · release"
  }
+ if(n<0||n%16===0||data.scene!==lastScene){showMorph(data.scene??null);lastScene=data.scene}
+ if(liveShape!==data.shape){liveShape=data.shape;showShape()}
  const d=data.conductor
- $('trace8').textContent=d?['Bar '+(index+1),'Seed '+d.seed,({classic:"Silk",velvet:"Velvet",spark:"Spark"})[d.profile],'Improvisation '+d.improvisation,'Evolution '+d.evolution,d.movement,d.edited+' notes changed',data.intent.action,data.intent.origin?'from bar '+data.intent.origin:''].filter(Boolean).join(' · '):'Press Play to follow the band.'
+ $('trace8').textContent=d?['Bar '+(index+1),'Seed '+d.seed,bands[d.profile].title,'Improvisation '+d.improvisation,'Evolution '+d.evolution,d.movement,d.edited+' notes changed',data.intent.action,data.intent.origin?'from bar '+data.intent.origin:''].filter(Boolean).join(' · '):'Press Play to follow the band.'
  const current=data.controls
  const depth=current.depth
  const goal=requestDepth()
@@ -475,16 +747,22 @@ function audible(id){return solo.size?solo.has(id):$(id).ariaPressed!=='true'}
 function mix(){
  if(!session?.bus)return
  const now=ctx.currentTime
- for(const id of tracks)session.bus[id].gain.setTargetAtTime(!audible(id)?0:($(id+'Level').value/100)**2,now,.006)
+ for(const id of tracks)session.bus[id].gain.setTargetAtTime(!(audible(id)||(!solo.size&&session.openGuests&&automatic(id)))?0:($(id+'Level').value/100)**2,now,.006)
  session.master.gain.setTargetAtTime(($('volume').value/100)**2,now,.006)
 }
 for(const id of tracks)$(id).onclick=()=>{
- if(solo.has(id)){
+ const wasAuto=$('mode').value!=='Original'&&automatic(id)&&
+  (coverOn||(morphOn&&id in presetMix(songId))||(rotationOn&&percussionParts.includes(id)))
+ if($('mode').value!=='Original'&&automatic(id))pinned.add(id)
+ if(wasAuto&&!solo.has(id))$(id).ariaPressed='true'
+ else if(solo.has(id)){
   solo.delete(id)
   $(id).ariaPressed='true'
   soloState()
  }else $(id).ariaPressed=String($(id).ariaPressed!=='true')
  mix()
+ showMorph()
+ describeBand()
 }
 $('volume').oninput=mix
 
@@ -492,6 +770,9 @@ const tails=new Set()
 function stop(message='Stopped',fade=.04,keep=false){
  if(!keep){
   sessionStart=null
+  cueTime=null
+  if(anchorBand)$('lineup').value=anchorBand
+  resetTour()
   for(const bus of tails)bus.disconnect()
   tails.clear()
  }
@@ -501,12 +782,12 @@ function stop(message='Stopped',fade=.04,keep=false){
  clearInterval(old?.timer)
  cancelAnimationFrame(old?.frame)
  if(old?.master){
-  const t=ctx.currentTime
+  const t=cueTime??ctx.currentTime
   old.master.gain.cancelAndHoldAtTime(t)
   old.master.gain.linearRampToValueAtTime(0,t+fade)
   for(const node of old.active)node.stop(t+fade+.001)
   tails.add(old.master)
-  setTimeout(()=>{old.master.disconnect();tails.delete(old.master)},fade*1000+30)
+  setTimeout(()=>{old.master.disconnect();tails.delete(old.master)},(fade+t-ctx.currentTime)*1000+30)
  }
  draw(-1)
  displayTime()
@@ -517,9 +798,11 @@ function stop(message='Stopped',fade=.04,keep=false){
 $('stop').onclick=()=>stop()
 $('play').onclick=async()=>{
  if(session)return
- const s=session={active:new Set(),bars:new Map(),performance:beginPerformance(songId,readSeed()),commit:observeCommittedBar}
+ if(sessionStart===null)resetTour()
+ const s=session={at:cueTime,live:true,active:new Set(),bars:new Map(),performance:beginPerformance(songId,readSeed()),commit:observeCommittedBar}
  $('play').disabled=true
  $('stop').disabled=false
+ cueTime=null
  $('status').textContent='Starting'
  try{
   ctx??=new AudioContext()
@@ -528,8 +811,8 @@ $('play').onclick=async()=>{
   s.master=ctx.createGain()
   s.master.gain.value=0
   const entrance=ctx.createGain()
-  entrance.gain.setValueAtTime(0,ctx.currentTime)
-  entrance.gain.linearRampToValueAtTime(1,ctx.currentTime+.15+fadeIn)
+  entrance.gain.setValueAtTime(0,s.at??ctx.currentTime)
+  entrance.gain.linearRampToValueAtTime(1,(s.at??ctx.currentTime+.15)+fadeIn)
   fadeIn=0
   s.master.connect(entrance).connect(ctx.destination)
   s.bus={}
@@ -540,10 +823,17 @@ $('play').onclick=async()=>{
   mix()
   const originalSound=instrument(ctx,s.bus,s.active)
   function sound(e,t,dt){
+   const data=s.bars.get(Math.floor(next/16))
+   if(automatic(e.part)&&!solo.size&&s.openGuests){
+    const factor=data.scene&&e.part in data.scene.end?shade(data.scene,e,data.controls.depth):songMix[e.part]
+    if(!factor)return
+    e={...e,velocity:e.velocity*factor*coverAccent(data.coverProfile,e,data.controls.depth)}
+   }
    if(e.voice!=='library')return originalSound(e,t,dt)
-   if(audible(e.part))playVoice(ctx,s.bus[e.part],s.active,e,t,dt)
+   if(audible(e.part)||(!solo.size&&s.openGuests&&automatic(e.part)))playVoice(ctx,s.bus[e.part],s.active,e,t,dt)
   }
   let start=ctx.currentTime+.15,dt,previous
+  if(s.at!=null)start=Math.max(ctx.currentTime,s.at)
   sessionStart??=start
   s.origin=start
   s.boundary=(i,time)=>{
@@ -559,10 +849,11 @@ $('play').onclick=async()=>{
    if(session!==s)return
    const now=ctx.currentTime
    if(s.origin!==undefined){
-    const elapsed=now-s.origin
+
     if(now-sessionStart>=seconds('sleep'))return stop('Session complete',.65)
-    if(now>=s.end||(!s.closing&&elapsed>=seconds('duration')&&$('styleChoice').value!=='resolve'))
-     return switchSong(nextSong(songId,$('order').value),false)
+    const due=s.end??(!s.closing&&$('styleChoice').value!=='resolve'?s.origin+seconds('duration'):Infinity)
+    if(now+(s.live ? .095 : 0)>=due)
+     return switchSong(nextSong(songId,$('order').value),false,Math.max(now,due))
    }
    if(ctx.state!=='running')return stop('Interrupted · Play to restart')
    while(start+(next%16)*(dt||0)<=now+.1){
@@ -577,6 +868,7 @@ $('play').onclick=async()=>{
      s.bars.delete(index-2)
     }
     const t=start+(next%16)*dt
+    if(!s.closing&&$('styleChoice').value!=='resolve'&&t>=s.origin+seconds('duration'))return
     if(t>=now){
      for(const e of s.bars.get(index).events)if(e.step===next%16)sound(e,Math.max(now,t+(e.offset||0)*dt),dt)
     }else console.warn('Missed step',next)
