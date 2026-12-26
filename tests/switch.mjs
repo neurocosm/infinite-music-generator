@@ -223,3 +223,13 @@ for(const [i,name] of ['velvet','spark','classic'].entries()){
 ids.stop.click()
 assert.equal(ids.lineup.value,'velvet')
 console.log('PASS three timed takes and replay anchor')
+ids.subs.value='off'
+ids.influence.value='100'
+ids.chem.click()
+const session07={performance:test.beginPerformance(0)}
+const responses=[]
+for(let i=0;i<20;i++)responses.push(test.observeCommittedBar(session07,i,test.arrange(i)).exchange)
+assert(responses.some(x=>x?.includes('answer')))
+ids.chem.click()
+assert.equal(test.observeCommittedBar(session07,20,test.arrange(20)).exchange,undefined)
+console.log('PASS Chemistry on and off')

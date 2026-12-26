@@ -216,6 +216,10 @@ button.autoPart:after{content:" AUTO";display:block;font:9px monospace;letter-sp
 <label>Band rotation <select id="tour"><option value="fixed">Fixed</option><option value="cycle">In order</option><option value="shuffle">Shuffle</option></select></label>
 <label>Stand-ins <select id="subs"><option value="off">Off</option><option value="sometimes">Occasional</option><option value="always">Every take</option></select></label>
 <output id="bill" aria-live="polite" style="color:#ffc579"></output></div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid #355052">
+<button id="chem" style="width:auto;padding:0 14px" role="switch" aria-checked="false">Musical Chemistry · Off</button>
+<label>Influence <input type="range" min="0" max="100" value="70" id="influence"><output id="strength07">70%</output></label>
+<span id="exchange" style="color:#9ed5ed;font-size:14px"></span></div>
 <div style="color:#aed1c9;font-size:13px">Choose a finite song duration to rotate automatically. Repeat keeps the tune. The original track controls its guest.</div><div class="choices8">
 <label>Improvisation <output id="amountRead">65</output><input id="amount8" type="range" min="0" max="100" value="65"><small>Written → freer phrasing</small></label>
 <label>Evolution <output id="evolveRead">50</output><input id="evolve8" type="range" min="0" max="100" value="50"><small>Hold → change every 8 bars</small></label>
@@ -252,7 +256,7 @@ import {evolveShape} from './evolving.js'
 import {bandOrder,sitIn,guestNote,bands,coverMix,coverSettings,coverAccent} from './covers.js'
 import {percussionMix,percussionParts,rotate,blendPercussion} from './rotation.js'
 import {presetMix,passage,shade} from './metamorphosis.js'
-import {renderPlan,beginPerformance,conductAlbum} from './improv.js'
+import {chemistry,renderPlan,beginPerformance,conductAlbum} from './improv.js'
 import {library,playVoice} from './voices.js'
 import {voicings,songs,transitionAt,nextSong,stepTime,defaults,bassDefaults,keyDefaults,neutral,advance,guitarDefaults,depthAt} from './score.js'
 import {instrument} from './audio.js'
@@ -424,6 +428,17 @@ function editor(){
  showShape()
  $('reset').disabled=$('mode').value==='Original'
 }
+let chemistryOn=false
+function setChemistry(on){
+ chemistryOn=on
+ $('chem').setAttribute('aria-checked',String(on))
+ $('chem').textContent='Musical Chemistry · '+(on?'On':'Off')
+ $('chem').style.background=on?'#315e53':''
+ if(session)session.chemMemory=null
+ $('exchange').textContent=on?'Listening…':''
+}
+$('chem').onclick=()=>setChemistry(!chemistryOn)
+$('influence').oninput=()=>$('strength07').textContent=$('influence').value+'%'
 let coverOn=false,takeNo=0,anchorBand=null,tourSeed=null,cueTime=null
 function nextBand(){
  return bandOrder(anchorBand||$('lineup').value,$('tour').value,tourSeed??readSeed(),takeNo+1)
@@ -535,6 +550,7 @@ function loadSong(id,reset=false){
  songMix=percussionMix(id)
  if(reset){
   pinned.clear()
+  setChemistry(false)
   $("tour").value='fixed'
   $("subs").value='off'
   takeNo=0
@@ -644,6 +660,13 @@ function observeCommittedBar(s,index,bar){
   const guest=currentGuest()
   if(guest)result.bar.events=result.bar.events.map(e=>guestNote(e,guest,voicings[bar.chord],index))
  }
+ if(chemistryOn){
+  const response=chemistry(s.chemMemory,result.bar,{index,songId,active,seed:s.performance.seed,
+   profile:$('lineup').value,guest:currentGuest()?.join('/'),closing:s.closing,
+   amount:solo.size?0:Number($('influence').value)})
+  s.chemMemory=response.memory
+  result.bar=response.bar
+ }
  result.bar.coverProfile=cover
  result.bar.conductor=result.state.history.at(-1).conductor
  result.bar.intent=result.state.history.at(-1).intent
@@ -655,6 +678,7 @@ function draw(n){
  last=n
  const index=Math.floor(Math.max(n,0)/16),bar=index%songs[songId].chart.length
  const data=session?.bars.get(index)??arrange(index)
+ $('exchange').textContent=chemistryOn?(data.exchange||(!session?'Ready':solo.size||data.controls.depth||!Number($('influence').value)?'Resting':'Listening…')):''
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
  $('ending').textContent=data.mode==='Original'?'Reference':'Beat 4 · '+data.ending
  if((songId||data.controls.depth===100)&&data.intent?.lead)$("cue").textContent=registry[data.intent.lead].title+(data.intent.origin?" answers bar "+data.intent.origin:" leads")

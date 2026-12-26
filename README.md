@@ -1,3 +1,20 @@
+# ACME 07 · Musical Chemistry
+
+Open ACME-Chemistry.html or serve this directory. Build the standalone player with Node 24 using `node standalone.mjs`. Choose Pocket, Layered, Velvet, seed 1986, Cover Versions on and Stand-ins off. Turn on Musical Chemistry. Try 100% Influence to hear the exchanges clearly, then 40–70% for a quieter session.
+
+## What to listen for
+
+- The bass remembers a syncopated kick from the preceding bar. Repeated contact increases the chance of a matching accent or a nearby pickup shifting into place. Downbeat anchors stay put.
+- Conga, frame drum and udu soften when their hits coincide with kit accents or sit near a tom. Influence controls how much they yield.
+- A player can trade an attack for a two-note reply, carrying over spacing and melodic direction on the current chord. Sparse lineups can take cues from bass. Read the original mixer track names in the exchange display even when a guest occupies a seat.
+- A callback can arrive 40–96 bars later. At 72 BPM that spans roughly 2:13–5:20. The display identifies the source bar. New takes, band or guest changes, bypass, solo and Suspension reset the memory. Each take starts fresh. Chemistry defaults off and is separate from the conductor controls.
+
+## Listening comparison
+
+Chemistry-0.mp3 and Chemistry-1.mp3 use the same 18-bar Pocket score, seed and shared gain with Influence at zero and 100%. Around 3 seconds keys answer guitar. Around 43 seconds guitar answers keys. These offline examples approximate rhythm sounds and omit live effects. For longer callbacks try five minutes in the app.
+
+Run `node tests/chemistry.mjs` for all seven charts, `node tests/switch.mjs` for the standalone controls or `node tests/chem-preview.mjs clip` to produce clip0.raw and clip1.raw (stereo, 32 kHz float32 little-endian).
+
 # ACME 05 and 06 · Continuous Band Rotation and Stand-ins
 
 Open ACME-Lineup.html in Chrome, or serve this folder over HTTP. Use Node 24 to regenerate the single file with `node standalone.mjs`.

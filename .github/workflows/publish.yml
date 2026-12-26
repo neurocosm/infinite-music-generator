@@ -26,11 +26,11 @@ jobs:
             node "$test"
           done
       - name: Build standalone review copy
-        run: node standalone.mjs ACME-Lineup.html
+        run: node standalone.mjs ACME-Chemistry.html
       - uses: actions/upload-artifact@v4
         with:
-          name: ACME-Lineup
-          path: ACME-Lineup.html
+          name: ACME-Chemistry
+          path: ACME-Chemistry.html
           if-no-files-found: error
   pages:
     needs: verify
