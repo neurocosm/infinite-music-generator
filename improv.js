@@ -654,3 +654,63 @@ export function chemistry(memory,bar,{index,seed,songId,profile,amount,active,gu
  events.sort((a,b)=>a.step-b.step)
  return {bar:{...bar,events,exchange:messages.join(' · ')},memory:{identity,archive,kick,trust,last,recall}}
 }
+
+// ACME 08. Shared timing and dynamics across the existing eleven seats.
+// pulse and comp are sixteenth-note positions. No new voices are introduced.
+export const dialects={
+ lounge:{name:'Lounge jazz',from:'Pocket',hint:'Light swing and short chord replies',pulse:[0,10],comp:[0,7,12],lean:.16,kit:.87,perc:.8,bass:1,gate:.76,air:1},
+ night:{name:'Nocturnal jazz',from:'Midnight Windows',hint:'Late backbeat, long bass and quiet percussion',pulse:[0,11],comp:[2,9],lean:.09,kit:.6,perc:.45,bass:1.08,gate:1.25,air:1},
+ coast:{name:'Coastal fusion',from:'Amber Coast',hint:'3 + 3 + 2 accents and crisp chord attacks',pulse:[0,6,12],comp:[3,9,14],lean:0,kit:1,perc:1.24,bass:1.07,gate:.57,air:.95},
+ rock:{name:'Atmospheric post-rock',from:'Afterglow',hint:'Half-time weight and sustained guitar',pulse:[0,8],comp:[0,8],lean:0,kit:.82,perc:.5,bass:1,gate:1.55,air:1.2},
+ soul:{name:'Neo-soul',from:'Sunday Morning',hint:'Swung pickups and clipped chords',pulse:[0,7,10,13],comp:[2,7,13],lean:.28,kit:1,perc:.92,bass:1.18,gate:.65,air:.9},
+ space:{name:'Space ambient',from:'Distant Satellites',hint:'Distant drums and extended tones',pulse:[0],comp:[0,10],lean:0,kit:.15,perc:.17,bass:.74,gate:1.8,air:1.32},
+ still:{name:'Meditative',from:'Still Water',hint:'Soft pulse with handpan and breath up front',pulse:[0,10],comp:[1,9],lean:.04,kit:.23,perc:.6,bass:.8,gate:1.32,air:1.14}
+}
+export function interpretDialect(bar,id,amount,index,closing=false){
+ const d=dialects[id],w=Math.max(0,Math.min(1,amount/100))
+ if(!d||!w||closing||bar.mode!=='Layered'||bar.controls.depth||bar.excursion)return bar
+ const limit=bar.ending==='Phrase break'?12:16
+ const events=bar.events.map(e=>({...e}))
+ const blend=(a,b)=>a+w*(b-a)
+ // Move attacks together, including rolled chord tones. Skip crowded lines,
+ // and leave the conductor's additional bass notes and drum fills intact.
+ function place(test,grid){
+  const line=events.filter(test)
+  const steps=[...new Set(line.map(e=>e.step))].sort((a,b)=>a-b)
+  const targets=grid.filter(n=>n<limit)
+  if(!steps.length||steps.length>targets.length||steps.at(-1)>=limit)return
+  const moved=steps.map((k,i)=>Math.round(blend(k,targets[i])))
+  if(new Set(moved).size!==steps.length)return
+  for(const e of line)e.step=moved[steps.indexOf(e.step)]
+ }
+ place(e=>e.voice==='kick'||e.part==='bass',d.pulse)
+ // Complete the coastal grouping with a quiet kick, only on an existing kit.
+ if(id==='coast'){
+  const anchor=events.find(e=>e.voice==='kick'&&e.step===0)
+  if(anchor)for(const step of [6,12]){
+   if(step>=limit||events.some(e=>e.voice==='kick'&&Math.abs(e.step-step)<=1))continue
+   events.push({...anchor,step,velocity:anchor.velocity*.62*w,durationSteps:Math.min(anchor.durationSteps,limit-step)})
+  }
+ }
+ place(e=>e.part==='keys',d.comp)
+ for(const e of events){
+  if(e.step>=limit)continue
+  const kit=e.part==='drums',low=e.part==='bass',perc=['udu','frame','congas'].includes(e.part)
+  const ambient=['pad','flute','handpan','bowl'].includes(e.part)
+  let gain=kit?d.kit:low?d.bass:perc?d.perc:ambient?d.air:1
+  if(kit||low||perc)gain*=d.pulse.includes(e.step)?1.16:.78
+  if(id==='rock'&&e.voice==='snare')gain*=e.step===12?1.3:.34
+  if(id==='rock'&&e.part==='guitar')gain*=1+.18*Math.sin(index*Math.PI/4)
+  if(id==='still'&&['flute','handpan'].includes(e.part))gain*=1.16
+  e.velocity=Math.min(1,e.velocity*blend(1,gain))
+  const delay=(e.step%4===2?d.lean:0)+(id==='night'&&e.voice==='snare' ? .12 : 0)
+  e.offset=Math.min(.85,(e.offset||0)+w*delay)
+  if(!kit&&!perc){
+   const next=events.filter(f=>f.part===e.part&&f.step>e.step).map(f=>f.step)
+   const gate=low?Math.sqrt(d.gate):d.gate
+   const available=Math.min(limit,...next)-e.step-Math.max(0,e.offset)-.03
+   e.durationSteps=Math.max(.1,Math.min(available,e.durationSteps*blend(1,gate)))
+  }
+ }
+ return {...bar,events:events.sort((a,b)=>a.step-b.step),dialect:id}
+}

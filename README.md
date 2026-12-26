@@ -1,3 +1,44 @@
+# ACME 08 · Musical Dialects
+
+Open ACME-Dialects.html in Chrome. To rebuild it run `node standalone.mjs` with Node 24. For a controlled comparison choose Pocket, Layered, Velvet, Cover Versions on, seed 1986, Stand-ins off and Chemistry off. Start with As written. Change Musical dialect and raise Blend to 100%. The next uncommitted bar uses your selection.
+
+## How to listen
+
+Four-Dialects.mp3 compares four 20-second passages of Pocket. They share a seed, band, tempo and gain. The offline renderer approximates drums and bass and omits live effects.
+
+| Start | Setting | Listen for |
+| --- | --- | --- |
+| 0:00 | As written | Reference groove |
+| 0:20 | Coastal fusion | Three plus three plus two against the quarter note |
+| 0:40 | Neo-soul | Swung pickups and short chords |
+| 1:00 | Space ambient | Recessed kit and longer melodic tones |
+
+## Controls and limits
+
+The song supplies harmony and tempo. The band supplies the players and arrangement. Each of seven dialects draws on a song's feel and can be applied to any song. These are interpretations of existing material. As written and zero Blend bypass the layer.
+
+Blend scales dynamics, note lengths and timing. Rhythmic placements move in sixteenth-note steps. Busy lines can keep their original attacks. Coastal fusion can fill a missing accent on an existing kick track. No dialect turns on a muted channel or changes the time signature. The selector stays in effect across song and band changes. Restore song mix clears it.
+
+Dialect follows the conductor and precedes stand-ins and Chemistry. Changing dialect resets Chemistry's phrase memory when its new interpretation takes effect. Original mode, closing bars, bass excursions and Suspension bypass the layer.
+
+Tests are in tests/dialects.mjs and tests/switch.mjs. Use `node tests/dialect-preview.mjs example.raw` to generate stereo float32 little-endian samples at 32 kHz.
+
+## Next version · New musical territories
+
+Keep these ten explorations separate from ACME 08. Each needs a listening test with the same composition and band.
+
+- [ ] Bossa Nova — nylon-string guitar and gentle syncopation
+- [ ] Dub Reggae — deep bass, spacious delays and offbeat organ
+- [ ] Trip-Hop — dusty drums, dark Rhodes and hypnotic bass
+- [ ] Lo-Fi Jazz — tape warmth, loose timing and intimate textures
+- [ ] African Polyrhythmic — explore specific regional traditions through interlocking percussion and melodic ostinatos
+- [ ] Minimalist Classical — repeating piano figures and evolving harmony
+- [ ] Psychedelic Ambient — modulated textures and reverse swells
+- [ ] Progressive Chill — odd meters and evolving subdivisions
+- [ ] Acid Jazz — funk bass, clavinet and extended harmony
+- [ ] Desert Blues — modal guitar, earthy percussion and repetition
+
+
 # ACME 07 · Musical Chemistry
 
 Open ACME-Chemistry.html or serve this directory. Build the standalone player with Node 24 using `node standalone.mjs`. Choose Pocket, Layered, Velvet, seed 1986, Cover Versions on and Stand-ins off. Turn on Musical Chemistry. Try 100% Influence to hear the exchanges clearly, then 40–70% for a quieter session.

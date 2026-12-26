@@ -233,3 +233,12 @@ assert(responses.some(x=>x?.includes('answer')))
 ids.chem.click()
 assert.equal(test.observeCommittedBar(session07,20,test.arrange(20)).exchange,undefined)
 console.log('PASS Chemistry on and off')
+ids.dialect.value='coast';ids.dialect.onchange()
+ids.blend08.value='100';ids.blend08.oninput()
+const take08={performance:test.beginPerformance(0)}
+const b08=test.observeCommittedBar(take08,0,test.arrange(0))
+assert.equal(b08.dialect,'coast')
+assert.deepEqual(b08.events.filter(e=>e.voice==='kick').map(e=>e.step),[0,6,12])
+ids.blend08.value='0'
+assert.equal(test.observeCommittedBar(take08,1,test.arrange(1)).dialect,undefined)
+console.log('PASS live dialect and zero blend')
