@@ -171,6 +171,11 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <button id="repeat8">Replay seed</button><button id="new8">New seed</button></div>
 <small>Replay restarts the song with the current settings. New seed starts a fresh take.</small>
 <details><summary>Decision trace</summary><div id="trace8">Press Play to follow the band.</div></details>
+<details id="aware"><summary>AWARE · Performance report</summary>
+<div id="awareStats" style="white-space:pre-line;line-height:1.7;font-variant-numeric:tabular-nums">Press Play to observe the band.</div>
+<small>Last 8 planned bars, including the current bar, before mute and solo. Each bass attack counts if a kick falls within 45 ms in that bar. Repeats match an earlier grid by part, voice and sixteenth step, ignoring pitch, dynamics and microtiming.</small>
+<button id="awareSave" disabled>Export JSON</button>
+</details>
 </section>
 
 <section>
@@ -411,6 +416,63 @@ function arrange(index,previous,closing=false){
  controls.depth=mode==='Original'?0:depthAt(previous?.depth,requestDepth())
  return renderPlan({songId,index,settings,controls,mode,closing})
 }
+// AWARE reads detached snapshots only. No audio nodes, random draws or control writes.
+function awareReport(bars){
+ const parts={}, patterns=new Set()
+ let attacks=0, locked=0, bass=0, empty=0
+ for(const {events,bpm} of bars){
+  const kicks=events.filter(e=>e.voice==='kick')
+  const time=e=>(e.step+(e.offset||0))*15000/bpm
+  const rhythm=[]
+  for(const e of events){
+   parts[e.part]=(parts[e.part]||0)+1
+   rhythm.push([e.part,e.voice,e.step].join(':'))
+   if(e.part==='bass'){
+    bass++
+    if(kicks.some(k=>Math.abs(time(e)-time(k))<=45))locked++
+   }
+  }
+  attacks+=events.length
+  empty+=16-new Set(events.map(e=>e.step)).size
+  patterns.add(rhythm.sort().join('|'))
+ }
+ return {eventsPerBar:attacks/bars.length,parts,bass,locked,empty,
+  slots:16*bars.length,repeatedBars:bars.length-patterns.size}
+}
+
+let awareBars=[]
+function displayAware(){
+ const m=awareReport(awareBars)
+ const n=awareBars.length
+ const alignment=m.bass?Math.round(100*m.locked/m.bass)+'% ('+m.locked+'/'+m.bass+')':'No bass attacks'
+ $('awareStats').textContent=[
+  songs[awareBars[0].songId].title+' · Bars '+awareBars[0].bar+'–'+awareBars.at(-1).bar,
+  m.eventsPerBar.toFixed(1)+' events/bar · '+m.empty+'/'+m.slots+' steps without attacks',
+  'Bass aligned with kick · '+alignment,
+  'Repeated rhythm grids · '+(n===1?'Waiting for bar 2':m.repeatedBars+' of '+(n-1)+' comparisons'),
+  Object.entries(m.parts).map(([id,count])=>(registry[id]?.title||id)+' '+count).join(' · ')
+ ].join('\n')
+ $('awareSave').disabled=false
+}
+function captureAware(index,data){
+ try{
+  const snapshot=structuredClone({songId,bar:index+1,bpm:data.controls.Tempo,
+   conductor:data.conductor,intent:data.intent,events:data.events})
+  awareBars=[...awareBars.slice(-7),snapshot]
+  if($('aware').open)displayAware()
+ }catch(error){console.warn('AWARE skipped a measurement',error)}
+}
+$('aware').ontoggle=()=>{if($('aware').open&&awareBars.length)displayAware()}
+$('awareSave').onclick=()=>{
+ if(!awareBars.length)return
+ const report={version:1,source:'Committed plans before mute and solo',window:8,
+  toleranceMs:45,summary:awareReport(awareBars),bars:awareBars}
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
+ link.download='AWARE-song-'+(awareBars[0].songId+1)+'-bar-'+awareBars.at(-1).bar+'.json'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+}
 function observeCommittedBar(s,index,bar){
  const mix={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
   level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
@@ -517,6 +579,9 @@ function stop(message='Stopped',fade=.04,keep=false){
 $('stop').onclick=()=>stop()
 $('play').onclick=async()=>{
  if(session)return
+ awareBars=[]
+ $('awareSave').disabled=true
+ $('awareStats').textContent='Waiting for the first bar…'
  const s=session={active:new Set(),bars:new Map(),performance:beginPerformance(songId,readSeed()),commit:observeCommittedBar}
  $('play').disabled=true
  $('stop').disabled=false
@@ -571,6 +636,7 @@ $('play').onclick=async()=>{
      if(s.boundary?.(index,start))return
      const planned=arrange(index,previous,s.closing)
      const data=s.commit(s,index,planned)
+     captureAware(index,data)
      previous=data.controls
      dt=stepTime(previous.Tempo)
      s.bars.set(index,{...data,start,dt})
