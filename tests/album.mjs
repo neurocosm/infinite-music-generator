@@ -29,7 +29,7 @@ for(const [id,s] of songs.entries()){
 }
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
 const code=html.slice(html.indexOf('let start=ctx.currentTime'),html.indexOf('  function paint()'))
-const make=Function('ctx','s','arrange','stepTime','sound','transitionAt','seconds','$','switchSong','stop','nextSong','const session=s,songId=0;let sessionStart=null;'+code+';return queue')
+const make=Function('ctx','s','arrange','stepTime','sound','transitionAt','seconds','$','switchSong','stop','nextSong','const session=s,songId=0;let sessionStart=null;const captureAware=()=>{},labBar=()=>{},autoSong=()=>nextSong(songId,"sequence");'+code+';return queue')
 for(const style of ['cut','fade','resolve'])for(const limit of [6,180,Infinity]){
  const ctx={currentTime:0,state:'running'},s={bars:new Map(),commit:(_s,_i,bar)=>bar}
  let end,closing
@@ -40,7 +40,7 @@ for(const style of ['cut','fade','resolve'])for(const limit of [6,180,Infinity])
  for(let i=0;i<10000&&!end;i++){ctx.currentTime=i/40;queue()}
  assert.equal(end,isFinite(limit)?'next':'stop')
  const expected=limit===Infinity?220:style==='resolve'?Math.ceil(limit/16)*16+4:limit
- assert(Math.abs(ctx.currentTime-.15-expected)<.03)
+ assert(Math.abs(ctx.currentTime-.35-expected)<.03)
  if(closing)assert.equal(closing%4,0)
 }
 console.log('PASS · seven charts, 1344 bars, nine timer scenarios')
