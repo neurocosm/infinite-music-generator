@@ -1,3 +1,9 @@
+// Synthetic equipment voicings. No gear means the unmodified house sound.
+const bandGear={
+ velvet:{kick:[111,57,.081,.007,.34],bass:[0,1,.23,.06,.025],attack:.018,skin:.92,metal:.83,tail:1,hand:1},
+ spark:{kick:[192,51,.037,.0018,.22],bass:[0,1,.65,.39,.21],attack:.003,skin:1.26,metal:1.14,tail:.72,hand:1.47},
+ classic:{kick:[119,43,.095,.009,.49],bass:[0,1,.33,.12,.035],attack:.033,skin:.78,metal:.74,tail:1.48,hand:.82}
+}
 export function instrument(ctx,bus,active){
  const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
  const samples=noise.getChannelData(0)
@@ -7,8 +13,11 @@ export function instrument(ctx,bus,active){
   samples[i]=seed/2147483648-1
  }
  const wave=ctx.createPeriodicWave(new Float32Array(5),new Float32Array([0,1,.48,.16,.06]))
+ const waves=Object.fromEntries(Object.entries(bandGear).map(([name,g])=>
+  [name,ctx.createPeriodicWave(new Float32Array(5),new Float32Array(g.bass))]))
  const piano=bus.keys && electricPiano(ctx,bus.keys,active)
  return (e,t,dt)=>{
+  const gear=bandGear[e.gear]
   if(e.voice==="ambient")return ambientVoice(ctx,bus,active,e,t,dt)
   if(e.part==="guitar")return guitarVoice(ctx,bus.guitar,active,e,t,dt)
   if(e.part==="keys")return piano(e,t,dt)
@@ -29,12 +38,19 @@ export function instrument(ctx,bus,active){
    src=ctx.createOscillator()
    src.connect(amp)
    if(e.voice==='kick'){
-    src.frequency.setValueAtTime(145,t)
-    src.frequency.exponentialRampToValueAtTime(49,t+.063)
-    attack=.003
+    const [startHz,low,sweep,onset,tail]=gear?.kick||[145,49,.063,.003,0]
+    if(gear)end=t+tail
+    src.frequency.setValueAtTime(startHz,t)
+    src.frequency.exponentialRampToValueAtTime(low,t+sweep)
+    attack=onset
     peak*=.78
    }else{
-    src.setPeriodicWave(wave)
+    src.setPeriodicWave(waves[e.gear]||wave)
+    if(gear)attack=Math.min(gear.attack,(end-t)*.35)
+    if(e.gear==='velvet'){
+     src.detune.setValueAtTime(-23,t)
+     src.detune.linearRampToValueAtTime(0,t+.057)
+    }
     src.frequency.value=440*2**((e.pitch-69)/12)
     peak*=.74
    }
@@ -56,7 +72,15 @@ export function instrument(ctx,bus,active){
 function kit(ctx,out,active,noise,e,t,dt){
  const end=t+e.durationSteps*dt-.006
  function layer(hz,level,attack,decay,filterType,q=1){
-  const amp=ctx.createGain(), finish=Math.min(end,t+decay)
+  const g=bandGear[e.gear]
+  if(g){
+   const hand=e.part==='congas'
+   const cymbal=['hat','ride','shaker'].includes(e.voice)
+   hz*=hand?g.hand:cymbal?g.metal:g.skin
+   decay*=g.tail
+   if(filterType&&e.gear!=='spark')level*=.74
+  }
+  const amp=ctx.createGain(), finish=g?t+Math.min(.94,decay):Math.min(end,t+decay)
   let src
   if(filterType){
    src=ctx.createBufferSource()
@@ -116,11 +140,21 @@ function kit(ctx,out,active,noise,e,t,dt){
 
 // A sine fundamental with a short, slightly inharmonic tine and slow tremolo.
 // Precompute dry note samples so no oscillator work runs on the UI clock.
-export function tineSamples(out,rate,pitch,brightness){
+export function tineSamples(out,rate,pitch,brightness,gear){
  const w=2*Math.PI*440*2**((pitch-69)/12)/rate
  const b=brightness/100
  for(let i=0;i<out.length;i++){
   const t=i/rate,x=i*w
+  if(gear==='spark'){
+   // Damped, plucked keyboard with a short octave-rich transient.
+   out[i]=(.82*Math.sin(x)+(.2+.26*b)*Math.sin(2*x)+.27*Math.sin(4*x)*Math.exp(-8*t)+.15*Math.sin(7*x))*(1-Math.exp(-950*t))*Math.exp(-4.1*t)
+   continue
+  }
+  if(gear==='classic'){
+   // Paired strings with a slow felt hammer attack.
+   out[i]=(.52*Math.sin(x)+.44*Math.sin(x*1.0018)+(.13+.18*b)*Math.sin(2.002*x)*Math.exp(-2*t)+.09*Math.sin(3.006*x))*(1-Math.exp(-100*t))*Math.exp(-.88*t)
+   continue
+  }
   const body=Math.sin(x+(.24+b*.76)*Math.exp(-t*3)*Math.sin(2*x))
   const tine=(.08+.4*b)*Math.sin(3.007*x)*Math.exp(-t*5)
   const hammer=.1*Math.sin(6.79*x)*Math.exp(-t*43)
@@ -143,10 +177,10 @@ function electricPiano(ctx,out,active){
  room.buffer=impulse
  room.connect(out)
  return (e,t,dt)=>{
-  const key=e.pitch+'-'+e.brightness
+  const key=e.pitch+'-'+e.brightness+'-'+e.gear
   if(!cache.has(key)){
    const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*5.1),ctx.sampleRate)
-   tineSamples(buffer.getChannelData(0),ctx.sampleRate,e.pitch,e.brightness)
+   tineSamples(buffer.getChannelData(0),ctx.sampleRate,e.pitch,e.brightness,e.gear)
    if(cache.size>=32)cache.delete(cache.keys().next().value)
    cache.set(key,buffer)
   }
@@ -155,7 +189,7 @@ function electricPiano(ctx,out,active){
   src.connect(amp)
   amp.connect(out)
   amp.connect(send).connect(room)
-  send.gain.value=e.reverb/100*.85
+  send.gain.value=e.reverb/100*({spark:.32,classic:1.12}[e.gear]??.85)
   const end=t+dt*e.durationSteps
   amp.gain.setValueAtTime(e.velocity,t)
   amp.gain.setValueAtTime(e.velocity,end-Math.min(.17,(end-t)*.45))
@@ -203,6 +237,13 @@ export function stringSamples(e,dt,rate){
  return out
 }
 function guitarVoice(ctx,out,active,e,t,dt){
+ const voicing={velvet:[.48,.56,0,0],spark:[.44,.42,55,48],classic:[.65,.68,15,0]}[e.gear]
+ if(voicing){
+  const [tone,pick,bright,bite]=voicing
+  e={...e,tone:e.tone*tone+bright,pick:e.pick*pick+bite,
+   swell:e.gear==='classic'?55+e.swell*.45:e.swell,
+   echo:e.gear==='classic'?45+e.echo*.55:e.echo}
+ }
  const samples=stringSamples(e,dt,ctx.sampleRate)
  const buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate)
  buffer.getChannelData(0).set(samples)
@@ -252,3 +293,4 @@ function ambientVoice(ctx,bus,active,e,t,dt){
  src.onended=()=>{active.delete(src);src.disconnect()}
  src.start(t)
 }
+

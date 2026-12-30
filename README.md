@@ -1,10 +1,67 @@
-# Endless Music · Seven Silk
+# Endless Music · Seven · Living Musicians
 
 [Public player](https://neurocosm.github.io/infinite-music-generator/) · [v0.5.0 release notes and checks](RELEASE.md)
 
-To try this revision locally, run `node standalone.mjs Seven-Silk.html` with Node 24 and open the generated file in Chrome. Alternatively, serve the repository with `python -m http.server 8000 --bind 127.0.0.1` and open [the player](http://127.0.0.1:8000/). Start playback with Play. The app uses the browser's Web Audio API.
+To try this revision locally, run `node standalone.mjs Seven-Living-Musicians.html` with Node 24 and open the generated file in Chrome. Alternatively, serve the repository with `python -m http.server 8000 --bind 127.0.0.1` and open [the player](http://127.0.0.1:8000/). Start playback with Play. The app uses the browser's Web Audio API.
 
 Run the automated suite with `for test in tests/*.mjs; do node "$test" || exit 1; done` in Bash. Pull requests run the checks and build a standalone review artifact. Publishing runs only from main.
+
+## Living Musicians · SHAPE Evolution
+
+In Layered mode, open **Drums**, lock **Swing**, choose **Adapt**, then press **Apply to all**. Play Pocket with the default seed. Compare the base sliders with the live values, then replay the same seed with Static applied to all.
+
+| Mode | Behavior |
+| --- | --- |
+| Static | Keeps your base SHAPE. This is the default. |
+| Evolve | Moves each participating instrument independently within a bounded range. |
+| Feature | Rotates the featured player and gives supporting parts more space. |
+| Adapt | Adds a response to recent planned attacks from parts enabled at the start of each bar. |
+
+Depth limits the movement around each slider. Speed changes how fast that movement unfolds. Locks hold **base** values. Live numbers are the settings sent to the conductor. Mood, Energy, the arrangement and instrument synthesis can still change what you hear. Return to base sets this player to Static. Apply to all copies mode, speed and depth while preserving individual locks. These choices follow the players across songs until you reload.
+
+Feature and Adapt share a spotlight. Spark rotates every four bars, Velvet every eight and Silk every twelve. A resting or muted player can yield early. A feature encourages activity without guaranteeing a solo. The SHAPE spotlight and the conductor’s melodic lead can differ.
+
+Adapt looks at up to four prior bars with at least three nonempty bars required. An average of 13 or more occupied sixteenth steps encourages restraint. Six or fewer encourages activity. Otherwise, two or more consecutive-grid matches encourage rhythmic variation. Feedback uses the planned notes and mix at bar commitment. The spectrum and level meters remain observational.
+
+The eight-bar report includes SHAPE values, roles and feedback. Session summaries record the featured part, response and planned activity after mix selection. Run `node shape.test.mjs` for SHAPE checks.
+
+## Signature Bands · development preview
+
+In **Layered** mode, choose a **Band** to change both the musicians’ phrasing and their equipment. The gear names describe synthesized sounds. Each song keeps its own arrangement, so some players sit out. Manual mute choices carry over when the band changes on that song.
+
+| Band | Kit and bass | Keys and guitar | Supporting players |
+| --- | --- | --- | --- |
+| Velvet | 18″ maple-style jazz kick, fretless glide | Rhodes-style keys, warm hollow-body tone | Udu |
+| Spark | 22″ birch-style fusion kick, bright fretted bass | Clavinet-style pluck, single-coil attack | Bongo voicing on songs with drums |
+| Silk | 20″ open mahogany-style kick, soft bass attack | Felt piano, guitar swells and delay | Pad, with frame drum replacing congas where present |
+
+### Hear all three on Pocket
+
+Choose **Pocket**, **Velvet**, **Repeat**, **3 minutes** and **Every song** under **Change band**. Press Play. Listen for the kick decay, bass attack and keyboard sustain as Velvet gives way to Spark and then Silk. The full comparison takes nine minutes.
+
+### Change band
+
+- **Manually** is the default. Pick a band during playback to switch at the next available bar.
+- **Every 1–4 songs** counts completed plays, including repeats. Manual skips do not count.
+- **Every 1–3 albums** counts a cycle when all seven distinct titles finish. Shuffle draws from the remaining titles. Repeat alone cannot complete an album.
+- Rotation cycles through Velvet → Spark → Silk → Velvet. Choosing a band or changing the interval resets progress. Use a finite song length for automatic changes.
+
+## AWARE · observation only
+
+AWARE reports are passive by default. SHAPE Adapt optionally uses recent activity to guide future bars. Solo the bass during Pocket to compare the live meters with the full band's planned attacks.
+
+| Panel | What it shows | JSON export |
+| --- | --- | --- |
+| **AWARE · Performance report** | Up to eight planned bars, including the current one. Events per instrument, empty sixteenth steps, bass attacks within 45 ms of a kick in the same bar, and rhythm grids matching any earlier bar in the window. | **Export JSON** saves the window with individual events. |
+| **LAB · AWARE Observatory** | Live master spectrum and RMS meters, sampled master level range, density, space, kick alignment, consecutive grid repeats and recent conductor decisions. | **Export session** saves one summary per bar for the current take, including band and sampled levels. |
+
+**Micro** covers the current bar, **Macro** up to 32 recent bars and **Session** the current take. A new playback or song resets the reports. Export before the transition to keep a take. Both exports contain data only.
+
+Grid comparisons use part, voice and sixteenth step, ignoring pitch, velocity and microtiming. Planned counts include muted parts. Track meters follow the faders, and the master follows fades. The RMS range uses samples above −60 dBFS. Background tabs can interrupt sampling.
+
+### Development checks
+
+Run `node aware.test.mjs` and `node bands.test.mjs` alongside the suite above. Native Chrome startup timing remains an open check after a missed step in the embedded browser.
 
 ## AISME 09 · Ensemble
 

@@ -134,6 +134,28 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 #personalities details{width:100%;font-size:14px}
 #personalities summary{cursor:pointer;color:#85dfcc;padding:6px 0}
 @media(max-width:420px){.choices8{grid-template-columns:1fr;gap:6px}}
+#lab{padding-top:6px;min-width:0}
+#lab .labHead{display:flex;justify-content:space-between;align-items:center;color:#acd1c9;font-size:12px;flex-wrap:wrap;gap:6px}
+#lab button{width:auto}
+#labInfo,#decisions,#labHistory{white-space:pre-line;line-height:1.65;margin:12px 0;overflow-wrap:anywhere}
+#labInfo{color:#ffdb94}
+#fft{width:100%;background:#0c181b;border-radius:8px}
+#levels{margin:12px 0;font-variant-numeric:tabular-nums}
+#levels div:not([hidden]){display:grid;grid-template-columns:32% 1fr 4em;align-items:center;font-size:13px}
+#levels meter{width:100%}
+#levels span{text-align:right}
+#movementBox{padding:12px 18px;background:#112027;border-block:1px solid #344449}
+.motionLine{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:13px}
+.motionLine label{display:flex;align-items:center;gap:5px;margin:0}
+.motionLine input{width:80px}
+.motionLine button,#panel button{width:auto;min-height:34px;font-size:12px;padding:4px 9px}
+#movementBox small{color:#b8cfca;font:12px/1.45 system-ui;text-transform:none;letter-spacing:normal}
+#liveRole,#panel .motionRail{color:#85dfcc}
+#tabs .featured{box-shadow:0 0 0 2px #85dfcc}
+.motionRail{display:flex;justify-content:space-between;align-items:center;position:relative;padding-top:8px;font-size:12px}
+.motionRail:before{content:"";height:3px;position:absolute;top:1px;left:0;width:var(--position);background:#85dfcc;border-radius:2px}
+#movementBox[hidden],#movementBox[hidden]+#panel .motionRail{display:none}
+#panel button[aria-pressed=true]{text-decoration:none;opacity:1;background:#85dfcc;color:#14262c}
 </style>
 <main>
 <header><strong>∞ &nbsp; Endless Music</strong><span> AISME 03 · Conversation</span></header>
@@ -163,7 +185,10 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <input id="depth" type="range" value="100"><span>Grounded</span><span>Timeless</span></label>
 </section>
 <section id="desk"><header><strong>Conductor</strong><span id="ending"></span><span id="live">72 BPM</span><button id="neutral">Reset globals</button></header></section>
-<section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Silk</option></select></label> <span id="character" style="font-size:13px;color:#aed1c9"></span><div class="choices8">
+<section id="personalities" style="padding:12px 20px"><label>Band · <select id="lineup"><option value="velvet">Velvet</option><option value="spark">Spark</option><option value="classic">Silk</option></select></label> <span id="character" style="font-size:13px;color:#aed1c9"></span><div style="width:100%;display:grid;gap:8px;padding:8px 0">
+<strong id="stage" style="color:#ffdb94;font-size:14px"></strong>
+<label>Change band <select id="rotate"><option value="0">Manually</option><option value="1">Every song</option><option value="2">Every 2 songs</option><option value="3">Every 3 songs</option><option value="4">Every 4 songs</option><option value="-1">Every album</option><option value="-2">Every 2 albums</option><option value="-3">Every 3 albums</option></select></label>
+<small id="rotationNote"></small></div><div class="choices8">
 <label>Improvisation <output id="amountRead">65</output><input id="amount8" type="range" min="0" max="100" value="65"><small>Written → freer phrasing</small></label>
 <label>Evolution <output id="evolveRead">50</output><input id="evolve8" type="range" min="0" max="100" value="50"><small>Hold → change every 8 bars</small></label>
 </div>
@@ -171,6 +196,24 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <button id="repeat8">Replay seed</button><button id="new8">New seed</button></div>
 <small>Replay restarts the song with the current settings. New seed starts a fresh take.</small>
 <details><summary>Decision trace</summary><div id="trace8">Press Play to follow the band.</div></details>
+<details id="lab">
+<summary>LAB · AWARE Observatory</summary>
+<div class="labHead"><select id="scope" aria-label="Observation window"><option value="1">Micro · current bar</option><option value="32" selected>Macro · last 32 bars</option><option value="0">Session · this take</option></select><button disabled id="labSave">Export session</button></div>
+<div id="labInfo">Press Play to begin a take.</div>
+<canvas width="960" height="168" id="fft" aria-label="Live master frequency spectrum"></canvas>
+<div class="labHead"><span>30 Hz</span><span>100</span><span>400</span><span>1.6k</span><span>6k</span><span>16k</span></div>
+<div id="levels"></div>
+<small>Live RMS · dBFS. Tracks after faders, master after fades. Range uses active master samples above −60 dBFS. Sampling pauses in background tabs.</small>
+<div id="labHistory"></div>
+<small>Planned attacks before mutes. Repeat marks an identical rhythm grid to the preceding bar. Space counts steps without attacks.</small>
+<div id="decisions"></div>
+<small>Export includes the full take as one summary per bar. A new playback or song starts a fresh take.</small>
+</details>
+<details id="aware"><summary>AWARE · Performance report</summary>
+<div id="awareStats" style="white-space:pre-line;line-height:1.7;font-variant-numeric:tabular-nums">Press Play to observe the band.</div>
+<small>Last 8 planned bars, including the current bar, before mute and solo. Each bass attack counts if a kick falls within 45 ms in that bar. Repeats match an earlier grid by part, voice and sixteenth step, ignoring pitch, dynamics and microtiming.</small>
+<button id="awareSave" disabled>Export JSON</button>
+</details>
 </section>
 
 <section>
@@ -185,6 +228,16 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <small>Tap a name to mute or enable · Solo isolates a track</small>
 </section>
 <div id="editor"><small>Shape</small><div id="tabs"></div></div>
+<div id="movementBox">
+<div class="motionLine"><strong id="motionName"></strong><span id="liveRole"></span></div>
+<div class="motionLine">
+<label>Mode <select id="motionMode"><option>Static</option><option>Evolve</option><option>Feature</option><option>Adapt</option></select></label>
+<label>Speed <select id="motionSpeed"><option value="4">Fast</option><option value="8">Medium</option><option value="16">Slow</option></select></label>
+<label>Depth <span id="motionAmount"></span><input aria-label="SHAPE evolution depth" id="motionDepth" type="range"></label>
+<button id="allMotion">Apply to all</button><button id="homeMotion">Return to base</button>
+</div>
+<small>Evolve moves each player independently. Feature rotates the spotlight among participants. Adapt adds AWARE feedback. Sliders set the base. Live shows the current bar before conductor adjustments. Locks hold individual values.</small>
+</div>
 <section id="panel"></section>
 <div id="phrase"><button id="jazz">Mellow jazz</button><span id="hint">Busyness adds notes. Movement sets their range.</span></div>
 <div id="compare"><select aria-label="Arrangement" id="mode"><option>Layered</option><option>Original</option></select><span id="cue" role="status"></span><button id="reset">Reset</button></div>
@@ -312,6 +365,92 @@ $('jazz').onclick=()=>{
  editor()
  change()
 }
+// SHAPE Evolution. Only the scheduling pass advances a phrase.
+function livingShape(base,config,prior,history,eligible,index,seed,band){
+ const ids=Object.keys(base)
+ const pace={velvet:1,spark:.75,classic:1.5}[band]
+ const intensity={velvet:.84,spark:1,classic:.72}[band]
+ const phrase=band==='spark'?4:band==='classic'?12:8
+ const block=Math.floor(index/phrase)
+ const candidates=ids.filter(id=>eligible.includes(id)&&config[id].depth>0&&['Feature','Adapt'].includes(config[id].mode))
+ const continuing=prior&&prior.block===block&&prior.band===band&&candidates.includes(prior.focus)
+ const focus=continuing?prior.focus:candidates.length?candidates[(seed+block)%candidates.length]:null
+ const recent=history.slice(-4).filter(b=>b.played?.events)
+ let response='Listening'
+ if(recent.length>=3){
+  const avg=recent.reduce((n,b)=>n+b.played.steps,0)/recent.length
+  response=avg>=13?'Leave space':avg<=6?'Fill gaps':recent.filter(b=>b.played.repeat).length>=2?'Vary rhythm':'Hold balance'
+ }
+ const values={},roles={}
+ const limits={Swing:4,Humanization:8,Density:27,Busyness:26,Dynamics:22,Variation:30,Movement:18,Pick:14,Slide:21,Space:22,Swell:23}
+ for(const [i,id] of ids.entries()){
+  const c=config[id],enabled=eligible.includes(id)&&c.mode!=='Static'&&c.depth>0
+  const team=enabled&&['Feature','Adapt'].includes(c.mode)
+  const lead=team&&focus===id
+  roles[id]=!enabled?'Base':!team?'Evolving':lead?'Featured':['drums','bass'].includes(id)?'Foundation':'Support'
+  values[id]={}
+  for(const [j,[key,v]] of Object.entries(base[id]).entries()){
+   if(!enabled||c.locks.includes(key)){values[id][key]=v;continue}
+   const scale=(limits[key]||16)*c.depth/100*intensity
+   const phase=(seed%997)*.093+i*1.71+j*2.37
+   const time=(index+1)*Math.PI/(c.speed*pace)
+   let amount=.64*Math.sin(time+phase)+.26*Math.sin(time*.47+phase*2)
+   const activity=['Busyness','Density','Dynamics'].includes(key)
+   if(team&&activity)amount=amount*.28+(lead?.78:roles[id]==='Foundation'?-.2:-.52)
+   if(team&&key==='Variation')amount=amount*.45+(lead?.45:-.22)
+   if(c.mode==='Adapt'){
+    if(activity&&response==='Leave space')amount-=lead?.18:.45
+    if(activity&&response==='Fill gaps')amount+=lead?.35:.18
+    if(response==='Vary rhythm'&&['Variation','Density','Busyness'].includes(key))amount=key==='Variation'?1:amount+.32*Math.cos(index+i)
+   }
+   const target=v+scale*Math.max(-1,Math.min(1,amount))
+   const previous=prior?.values[id][key]??v
+   const step=Math.max(1,Math.ceil(scale*2/(pace*c.speed)))
+   const range=Math.round(scale)
+   values[id][key]=Math.max(0,v-range,Math.min(100,v+range,Math.round(previous+Math.max(-step,Math.min(step,target-previous)))))
+  }
+ }
+ return {values,focus,roles,block,band,response:ids.some(id=>config[id].mode==='Adapt')?response:null}
+}
+// End SHAPE engine
+const movement=Object.fromEntries(tracks.map(id=>[id,{mode:'Static',depth:70,speed:8,locks:[]}]))
+let shownShape=null
+function showShape(shape){
+ shownShape=shape
+ const c=movement[selected]
+ const status=shape?[shape.roles[selected],shape.focus?'Feature · '+registry[shape.focus].title:'',shape.response?'AWARE · '+shape.response:''].filter(Boolean).join('   /   '):'Base settings'
+ $('liveRole').textContent=status
+ for(const id of tracks)$(id+'Tab').classList.toggle('featured',shape?.focus===id)
+ for(const key of Object.keys(settings[selected])){
+  const live=shape?.values[selected][key]??settings[selected][key]
+  $('live'+key).textContent='Live '+live
+  $('rail'+key).style.setProperty('--position',live+'%')
+ }
+}
+function readMotion(){
+ const c=movement[selected]
+ $('motionName').textContent=registry[selected].title+' · SHAPE Evolution'
+ $('motionMode').value=c.mode
+ $('motionDepth').value=c.depth
+ $('motionAmount').textContent=c.depth+'%'
+ $('motionSpeed').value=c.speed
+ $('movementBox').hidden=$('mode').value==='Original'
+ showShape(shownShape)
+}
+for(const id of ['motionMode','motionDepth','motionSpeed'])$(id).oninput=()=>{
+ Object.assign(movement[selected],{mode:$('motionMode').value,depth:Number($('motionDepth').value),speed:Number($('motionSpeed').value)})
+ readMotion();change()
+}
+$('allMotion').onclick=()=>{
+ const {mode,depth,speed}=movement[selected]
+ for(const c of Object.values(movement))Object.assign(c,{mode,depth,speed})
+ readMotion();change()
+ $('liveRole').textContent=mode+' applied to all · locks kept'
+}
+$('homeMotion').onclick=()=>{
+ movement[selected].mode='Static'
+ readMotion();change()
+}
 function editor(){
  for(const name of ['Mood','Energy','Interaction','Continuity'])$(name).disabled=$('mode').value==='Original'
  $('panel').classList.toggle('piano',selected==='keys'||selected==='guitar')
@@ -321,6 +460,23 @@ function editor(){
  $('panel').replaceChildren()
  for(const [name,value] of Object.entries(settings[selected])){
   $('panel').insertAdjacentHTML('beforeend','<label>'+name+'<output id="'+name+'Value">'+value+'</output><input type="range" id="'+name+'" value="'+value+'"></label>')
+  const label=$(name).parentElement
+  const wrap=document.createElement('div')
+  label.replaceWith(wrap)
+  wrap.append(label)
+  wrap.insertAdjacentHTML('beforeend','<div class="motionRail" id="rail'+name+'"><span id="live'+name+'"></span><button id="hold'+name+'" aria-label="Lock '+name+'"></button></div>')
+  const button=$('hold'+name)
+  function paintLock(){
+   const held=movement[selected].locks.includes(name)
+   button.textContent=held?'Locked':'Lock'
+   button.setAttribute('aria-pressed',String(held))
+  }
+  paintLock()
+  button.onclick=()=>{
+   const c=movement[selected]
+   c.locks=c.locks.includes(name)?c.locks.filter(k=>k!==name):[...c.locks,name]
+   paintLock();change()
+  }
   $(name).disabled=$('mode').value==='Original'
   $(name).oninput=()=>{
    settings[selected][name]=Number($(name).value)
@@ -328,13 +484,82 @@ function editor(){
    change()
   }
  }
+ readMotion()
  $('reset').disabled=$('mode').value==='Original'
 }
+const houseBands={
+ velvet:{name:'Velvet',kit:'18″ maple jazz',bass:'Fretless',keys:'Rhodes',guitar:'Hollow body',guest:'udu'},
+ spark:{name:'Spark',kit:'22″ birch fusion',bass:'Active fretted',keys:'Clavinet',guitar:'Single coil',guest:'congas'},
+ classic:{name:'Silk',kit:'20″ open mahogany',bass:'Soft passive',keys:'Felt piano',guitar:'Swell & delay',guest:'pad'}
+}
+function stagePlayers(song,band){
+ const players=new Set(song.players)
+ if(!band)return players
+ const guest=houseBands[band].guest
+ if(band==='classic'&&players.delete('congas'))players.add('frame')
+ if(band==='spark'&&players.has('drums'))players.delete('bowl')
+ if(guest!=='congas'||players.has('drums'))players.add(guest)
+ return players
+}
+function finishTrack(state,id,interval,count){
+ if(!interval)return false
+ if(interval<0){
+  state.heard.add(id)
+  if(state.heard.size<count)return false
+  state.heard.clear()
+ }
+ if(++state.units<Math.abs(interval))return false
+ state.units=0
+ return true
+}
+const rotation={units:0,heard:new Set()}
+let overrides={},activeBand
+function resetRotation(){
+ rotation.units=0
+ rotation.heard.clear()
+ rotationLabel()
+}
+function rotationLabel(){
+ const interval=Number($('rotate').value)
+ const keys=Object.keys(houseBands)
+ const next=houseBands[keys[(keys.indexOf($('lineup').value)+1)%keys.length]].name
+ $('rotationNote').textContent=!interval?'Keep this band until you choose another.':
+  'Next · '+next+'   /   '+rotation.units+' of '+Math.abs(interval)+(interval<0?' albums · '+rotation.heard.size+'/'+songs.length+' titles heard':' songs finished')+
+  ($('duration').value==='0'?' · Choose a finite song length to rotate.':interval<0&&$('order').value==='repeat'?' · Repeat cannot finish an album.':' · Skips don’t count.')
+}
+function autoSong(){
+ const interval=Number($('rotate').value)
+ if($('mode').value==='Layered'&&finishTrack(rotation,songId,interval,songs.length)){
+  const keys=Object.keys(houseBands)
+  $('lineup').value=keys[(keys.indexOf($('lineup').value)+1)%keys.length]
+ }
+ const order=$('order').value
+ if(interval<0&&order==='shuffle'&&rotation.heard.size){
+  const remaining=songs.map((_,i)=>i).filter(i=>!rotation.heard.has(i))
+  return remaining[Math.floor(Math.random()*remaining.length)]
+ }
+ return nextSong(songId,order)
+}
+function applyStage(band){
+ activeBand=band
+ const players=stagePlayers(songs[songId],band)
+ for(const id of tracks)$(id).ariaPressed=overrides[id]??String(!players.has(id))
+ $('congas').textContent=band==='spark'?'Bongos':band==='classic'?'Low skins':'Congas'
+ $('congas').setAttribute('aria-label','Mute '+$('congas').textContent)
+ $('congas').parentElement.nextElementSibling.firstElementChild.textContent=band==='spark'?'Low · High':'Tumba · Quinto'
+ mix()
+}
+$('rotate').onchange=resetRotation
+$('order').addEventListener('change',rotationLabel)
+$('duration').addEventListener('change',rotationLabel)
 function describeBand(){
+ const g=houseBands[$('lineup').value]
+ $('stage').textContent=[g.kit,g.bass,g.keys,g.guitar,({velvet:'Udu',spark:'Bongos',classic:'Pad + frame drum'})[$('lineup').value]].join(' · ')
+ rotationLabel()
  $("personalities").hidden=$("mode").value!=="Layered"
  $("character").textContent=({velvet:"Patient replies · longer notes",spark:"Quick replies · shorter notes",classic:"Original phrasing"})[$("lineup").value]
 }
-$("lineup").onchange=()=>{describeBand();change()}
+$("lineup").onchange=()=>{resetRotation();describeBand();if(!session)applyStage($("lineup").value);change()}
 function change(){
  if(session)$('cue').textContent='Change on next available bar'
  else {last=-2;draw(-1)}
@@ -343,6 +568,7 @@ editor()
 $('mode').onchange=()=>{
  solo.clear()
  describeBand()
+ if(!session)applyStage($('mode').value==='Original'?null:$('lineup').value)
  for(const id of tracks)$(id+'Solo').disabled=$('mode').value==='Original'&&!['bass','drums'].includes(id)
  soloState()
  syncSwitch();editor();change()}
@@ -355,7 +581,7 @@ let songId=0,sessionStart=null,fadeIn=0
 const memories=new Map()
 for(const [i,song] of songs.entries())$('song').add(new Option(String(i+1).padStart(2,'0')+' · '+song.title,i))
 function remember(){
- memories.set(songId,{target:{...target},parts:structuredClone(settings),levels:tracks.map(id=>$(id+'Level').value),mute:tracks.map(id=>$(id).ariaPressed)})
+ memories.set(songId,{target:{...target},parts:structuredClone(settings),levels:tracks.map(id=>$(id+'Level').value),overrides:{...overrides}})
 }
 function loadSong(id,reset=false){
  if(reset)resetChoices()
@@ -371,9 +597,11 @@ function loadSong(id,reset=false){
  for(const [i,key] of tracks.entries()){
   settings[key]=saved?.parts[key]??{...registry[key].initial,...song.changes[key]}
   $(key+'Level').value=$(key+'Amount').value=saved?.levels[i]??registry[key].level
-  $(key).ariaPressed=saved?.mute[i]??String(!song.players.includes(key))
+
   $(key+'Solo').disabled=false
  }
+ overrides={...saved?.overrides}
+ applyStage($('lineup').value)
  Object.assign(target,neutral,{Tempo:song.bpm},song.shape,saved?.target)
  for(const k in target)$(k).value=$(k+'Out').value=target[k]
  soloState();syncSwitch();editor();change()
@@ -399,6 +627,7 @@ function switchSong(id,manual=true){
  remember()
  if(playing)stop('Changing',fade,true)
  if(id!==songId||manual)loadSong(id)
+ else describeBand()
  if(playing){fadeIn=fade;$('play').click()}
 }
 $('prev').onclick=()=>switchSong((songId+songs.length-1)%songs.length)
@@ -411,15 +640,187 @@ function arrange(index,previous,closing=false){
  controls.depth=mode==='Original'?0:depthAt(previous?.depth,requestDepth())
  return renderPlan({songId,index,settings,controls,mode,closing})
 }
+// AWARE reads detached snapshots only. The report makes no control writes.
+function awareReport(bars){
+ const parts={}, patterns=new Set()
+ let attacks=0, locked=0, bass=0, empty=0
+ for(const {events,bpm} of bars){
+  const kicks=events.filter(e=>e.voice==='kick')
+  const time=e=>(e.step+(e.offset||0))*15000/bpm
+  const rhythm=[]
+  for(const e of events){
+   parts[e.part]=(parts[e.part]||0)+1
+   rhythm.push([e.part,e.voice,e.step].join(':'))
+   if(e.part==='bass'){
+    bass++
+    if(kicks.some(k=>Math.abs(time(e)-time(k))<=45))locked++
+   }
+  }
+  attacks+=events.length
+  empty+=16-new Set(events.map(e=>e.step)).size
+  patterns.add(rhythm.sort().join('|'))
+ }
+ return {eventsPerBar:attacks/bars.length,parts,bass,locked,empty,
+  slots:16*bars.length,repeatedBars:bars.length-patterns.size}
+}
+
+let awareBars=[]
+function displayAware(){
+ const m=awareReport(awareBars)
+ const n=awareBars.length
+ const alignment=m.bass?Math.round(100*m.locked/m.bass)+'% ('+m.locked+'/'+m.bass+')':'No bass attacks'
+ $('awareStats').textContent=[
+  songs[awareBars[0].songId].title+' · Bars '+awareBars[0].bar+'–'+awareBars.at(-1).bar,
+  m.eventsPerBar.toFixed(1)+' events/bar · '+m.empty+'/'+m.slots+' steps without attacks',
+  'Bass aligned with kick · '+alignment,
+  'Repeated rhythm grids · '+(n===1?'Waiting for bar 2':m.repeatedBars+' of '+(n-1)+' comparisons'),
+  Object.entries(m.parts).map(([id,count])=>(registry[id]?.title||id)+' '+count).join(' · ')
+ ].join('\n')
+ $('awareSave').disabled=false
+}
+function captureAware(index,data){
+ try{
+  const snapshot=structuredClone({shape:data.shape,songId,band:data.gear,bar:index+1,bpm:data.controls.Tempo,
+   conductor:data.conductor,intent:data.intent,events:data.events})
+  awareBars=[...awareBars.slice(-7),snapshot]
+  if($('aware').open)displayAware()
+ }catch(error){console.warn('AWARE skipped a measurement',error)}
+}
+$('aware').ontoggle=()=>{if($('aware').open&&awareBars.length)displayAware()}
+$('awareSave').onclick=()=>{
+ if(!awareBars.length)return
+ const report={version:2,source:'Committed plans before mute and solo',window:8,
+  toleranceMs:45,summary:awareReport(awareBars),bars:awareBars}
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
+ link.download='AWARE-song-'+(awareBars[0].songId+1)+'-bar-'+awareBars.at(-1).bar+'.json'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+}
+// LAB keeps one compact record per bar. Adapt reads the planned activity summaries only.
+let take=[],lastGrid,labSong
+function labBar(index,data){
+ const {events}=data
+ const {locked,bass,empty}=awareReport([{events,bpm:data.controls.Tempo}])
+ const grid=events.map(e=>[e.part,e.voice,e.step].join(':')).sort().join('|')
+ take.push({played:data.played,feature:data.shape?.focus,response:data.shape?.response,band:data.gear,bar:index+1,bpm:data.controls.Tempo,events:events.length,locked,bass,empty,
+  repeat:index>0&&grid===lastGrid,action:data.intent?.action,lead:data.intent?.lead,
+  movement:data.conductor?.movement,edited:data.conductor?.edited,
+  samples:0,min:null,max:null,peak:null,energy:{}})
+ lastGrid=grid
+ $('labSave').disabled=false
+ if($('lab').open)labSummary()
+}
+function labSummary(){
+ if(!take.length)return
+ const bars=take.slice(-Number($('scope').value))
+ const totals={events:0,locked:0,bass:0,empty:0,repeat:0,samples:0}
+ let low=Infinity,high=-Infinity
+ for(const b of bars){
+  for(const k in totals)totals[k]+=Number(b[k])
+  if(b.min!==null){low=Math.min(low,b.min);high=Math.max(high,b.max)}
+ }
+ const n=bars.length,t=totals
+ const ratio=t.bass?Math.round(t.locked*100/t.bass)+'%':'—'
+ $('labInfo').textContent=labSong+' · Bars '+bars[0].bar+'–'+bars.at(-1).bar+'\n'+
+  (t.events/n).toFixed(1)+' events/bar · '+ratio+' bass with kick · '+Math.round(100*t.empty/(16*n))+'% space\n'+
+  t.repeat+' repeated bars · RMS range '+(isFinite(low)?(high-low).toFixed(1)+' dB':'—')+' · '+t.samples+' samples'
+ $('labHistory').textContent='Recent grids   '+bars.slice(-32).map(b=>b.repeat?'↻':'·').join(' ')
+ $('decisions').textContent=bars.slice(-4).reverse().map(b=>[b.bar,b.movement,b.lead,b.action,b.edited!=null?b.edited+' edits':''].filter(Boolean).join(' · ')).join('\n')
+}
+$('scope').onchange=labSummary
+$('lab').ontoggle=labSummary
+$('labSave').onclick=()=>{
+ const report={song:labSong,source:'Committed plans and sampled mono audio',bassToleranceMs:45,
+  units:'min/max active master RMS dBFS above -60, peak sampled dBFS, energy summed mean squares divided by samples for average power',bars:take}
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}))
+ a.download='AWARE-'+labSong.split(" ").join("-")+'-session.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+function labSetup(s,master){
+ const meters=[]
+ $('levels').replaceChildren()
+ for(const [id,node] of Object.entries({master,...s.bus})){
+  const analyser=ctx.createAnalyser()
+  analyser.fftSize=id==='master'?4096:1024
+  node.connect(analyser)
+  const row=document.createElement('div')
+  const meter=document.createElement('meter'),value=document.createElement('span')
+  meter.min=-72;meter.max=0;meter.value=-72
+  row.append(id==='master'?'Master':id==='congas'?'Hand drums':registry[id].title,meter,value)
+  $('levels').append(row)
+  meters.push({id,node,analyser,row,meter,value,buffer:new Float32Array(analyser.fftSize)})
+ }
+ const fft=meters[0].analyser,freq=new Float32Array(fft.frequencyBinCount)
+ const g=$('fft').getContext('2d')
+ let next=0
+ s.labClose=()=>meters.forEach(m=>m.node.disconnect(m.analyser))
+ s.labFrame=(now,pos)=>{
+  if(now<next||pos<0)return
+  next=now+.1
+  const bar=take[Math.floor(pos/16)]
+  if(!bar)return
+  bar.samples++
+  const visible=$('lab').open
+  for(const {id,analyser,row,meter,value,buffer} of meters){
+   analyser.getFloatTimeDomainData(buffer)
+   let power=0,peak=0
+   for(const v of buffer){power+=v*v;peak=Math.max(peak,Math.abs(v))}
+   power/=buffer.length
+   const db=10*Math.log10(power)
+   bar.energy[id]=(bar.energy[id]||0)+power
+   if(id==='master'){
+    if(peak>0)bar.peak=Math.max(bar.peak??-Infinity,20*Math.log10(peak))
+    if(db>-60){bar.min=Math.min(bar.min??Infinity,db);bar.max=Math.max(bar.max??-Infinity,db)}
+   }
+   if(visible){
+    row.hidden=id!=='master'&&db<-72&&!audible(id)
+    meter.value=Math.max(-72,db)
+    value.textContent=db<-72?'—':db.toFixed(1)
+   }
+  }
+  if(!visible)return
+  fft.getFloatFrequencyData(freq)
+  g.clearRect(0,0,960,168)
+  g.fillStyle='#85dfcc'
+  const bin=i=>Math.floor(30*(16000/30)**(i/96)*fft.fftSize/ctx.sampleRate)
+  for(let i=0;i<96;i++){
+   let db=-90
+   for(let k=bin(i);k<Math.max(bin(i)+1,bin(i+1))&&k<freq.length;k++)db=Math.max(db,freq[k])
+   g.fillRect(i*10,168,7,-(90+db)*1.86)
+  }
+  if(bar.samples%5===1)labSummary()
+ }
+}
 function observeCommittedBar(s,index,bar){
+ const band=bar.mode==='Original'?null:$('lineup').value
+ if(activeBand!==band)applyStage(band)
  const mix={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
   level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
  }]))}
- const result=conductAlbum(s.performance,bar,{songId,index,settings,mix,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
+ const on=id=>mix.master>0&&mix.tracks[id].audible&&mix.tracks[id].level>0
+ let shape=null
+ if(band&&!s.closing&&tracks.some(id=>movement[id].mode!=='Static'&&movement[id].depth)){
+  const eligible=tracks.filter(id=>on(id)&&bar.events.some(e=>e.part===id&&e.velocity>0))
+  shape=livingShape(settings,movement,s.shape,take,eligible,index,s.performance.seed+songId,band)
+  const signature=bar.signature
+  bar=renderPlan({songId,index,settings:shape.values,controls:bar.controls,mode:bar.mode})
+  bar.signature=signature
+ }
+ s.shape=shape
+ const result=conductAlbum(s.performance,bar,{songId,index,settings:shape?.values??settings,mix,improvisation:Number($("amount8").value),evolution:Number($("evolve8").value),profile:$("lineup").value,closing:!!s.closing})
  s.performance=result.state
  result.bar.conductor=result.state.history.at(-1).conductor
  result.bar.intent=result.state.history.at(-1).intent
  result.bar.tension=result.state.history.at(-1).tension
+ result.bar.gear=band
+ result.bar.shape=shape
+ const hits=result.bar.events.filter(e=>on(e.part)&&e.velocity>0)
+ const grid=hits.map(e=>[e.part,e.voice,e.step].join(':')).sort().join('|')
+ result.bar.played={events:hits.length,steps:new Set(hits.map(e=>e.step)).size,repeat:!!grid&&grid===s.lastPlayed}
+ s.lastPlayed=grid
  return result.bar
 }
 function draw(n){
@@ -427,6 +828,7 @@ function draw(n){
  last=n
  const index=Math.floor(Math.max(n,0)/16),bar=index%songs[songId].chart.length
  const data=session?.bars.get(index)??arrange(index)
+ if(n<0||n%16===0||shownShape!==data.shape)showShape(n<0?null:data.shape)
  if(data.mode===$('mode').value&&data.signature===JSON.stringify(settings))$('cue').textContent=data.mode+' mix'
  $('ending').textContent=data.mode==='Original'?'Reference':'Beat 4 · '+data.ending
  if((songId||data.controls.depth===100)&&data.intent?.lead)$("cue").textContent=registry[data.intent.lead].title+(data.intent.origin?" answers bar "+data.intent.origin:" leads")
@@ -453,9 +855,9 @@ function draw(n){
  for(const id of Object.keys(library))$(id).disabled=$(id+'Level').disabled=data.mode==='Original'
  $('guitar').disabled=$('guitarLevel').disabled=data.mode==='Original'
  const lead=data.events.filter(e=>e.part==='guitar')
- $('guitar').parentElement.nextElementSibling.firstElementChild.textContent=lead.length?'Clean · '+lead.map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]).join(' → '):'Resting'
+ $('guitar').parentElement.nextElementSibling.firstElementChild.textContent=lead.length?(houseBands[activeBand]?.guitar||'Clean')+' · '+lead.map(e=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][e.pitch%12]).join(' → '):'Resting'
  $('keys').disabled=$('keysLevel').disabled=data.mode==='Original'
- $('keys').parentElement.nextElementSibling.firstElementChild.textContent=data.mode==='Original'?'Resting':depth===100?'Floating · '+data.chord:data.excursion&&!data.independent?'Holding for bass':'Vintage · '+data.chord
+ $('keys').parentElement.nextElementSibling.firstElementChild.textContent=data.mode==='Original'?'Resting':depth===100?'Floating · '+data.chord:data.excursion&&!data.independent?'Holding for bass':(houseBands[activeBand]?.keys||'Vintage')+' · '+data.chord
  $('congas').disabled=$('congasLevel').disabled=data.mode==='Original'
  groups.forEach((voices,j)=>{
   const cells=kitView.children[j].lastElementChild.children
@@ -484,6 +886,7 @@ for(const id of tracks)$(id).onclick=()=>{
   $(id).ariaPressed='true'
   soloState()
  }else $(id).ariaPressed=String($(id).ariaPressed!=='true')
+ overrides[id]=$(id).ariaPressed
  mix()
 }
 $('volume').oninput=mix
@@ -496,6 +899,7 @@ function stop(message='Stopped',fade=.04,keep=false){
   tails.clear()
  }
  const old=session
+ old?.labClose?.()
  session=null
  last=-2
  clearInterval(old?.timer)
@@ -517,6 +921,15 @@ function stop(message='Stopped',fade=.04,keep=false){
 $('stop').onclick=()=>stop()
 $('play').onclick=async()=>{
  if(session)return
+ awareBars=[]
+ take=[]
+ labSong=songs[songId].title
+ $('labSave').disabled=true
+ for(const id of ['labHistory','decisions','labInfo'])$(id).textContent=''
+ $('fft').width=960
+ $('awareSave').disabled=true
+ $('awareStats').textContent='Waiting for the first bar…'
+ applyStage($('mode').value==='Original'?null:$('lineup').value)
  const s=session={active:new Set(),bars:new Map(),performance:beginPerformance(songId,readSeed()),commit:observeCommittedBar}
  $('play').disabled=true
  $('stop').disabled=false
@@ -529,7 +942,7 @@ $('play').onclick=async()=>{
   s.master.gain.value=0
   const entrance=ctx.createGain()
   entrance.gain.setValueAtTime(0,ctx.currentTime)
-  entrance.gain.linearRampToValueAtTime(1,ctx.currentTime+.15+fadeIn)
+  entrance.gain.linearRampToValueAtTime(1,ctx.currentTime+.35+fadeIn)
   fadeIn=0
   s.master.connect(entrance).connect(ctx.destination)
   s.bus={}
@@ -538,12 +951,23 @@ $('play').onclick=async()=>{
    s.bus[id].connect(s.master)
   }
   mix()
+  try{labSetup(s,entrance)}catch(e){console.warn('Meters unavailable',e)}
   const originalSound=instrument(ctx,s.bus,s.active)
-  function sound(e,t,dt){
+  function sound(e,t,dt,gear){
+   if(gear){
+    e={...e,gear}
+    if(e.voice==='library'||e.voice==='ambient'){
+     const brightness={velvet:.77,spark:1.32,classic:.88}[gear]
+     const room={velvet:.84,spark:.48,classic:1.4}[gear]
+     e.tone=Math.min(1,e.tone*brightness)
+     if(e.voice==='library')e.space=Math.min(1,e.space*room)
+     else e.room=Math.min(1,e.room*room)
+    }
+   }
    if(e.voice!=='library')return originalSound(e,t,dt)
    if(audible(e.part))playVoice(ctx,s.bus[e.part],s.active,e,t,dt)
   }
-  let start=ctx.currentTime+.15,dt,previous
+  let start=ctx.currentTime+.35,dt,previous
   sessionStart??=start
   s.origin=start
   s.boundary=(i,time)=>{
@@ -562,15 +986,18 @@ $('play').onclick=async()=>{
     const elapsed=now-s.origin
     if(now-sessionStart>=seconds('sleep'))return stop('Session complete',.65)
     if(now>=s.end||(!s.closing&&elapsed>=seconds('duration')&&$('styleChoice').value!=='resolve'))
-     return switchSong(nextSong(songId,$('order').value),false)
+     return switchSong(autoSong(),false)
    }
    if(ctx.state!=='running')return stop('Interrupted · Play to restart')
-   while(start+(next%16)*(dt||0)<=now+.1){
+   // Queue the opening beat together so heavy downbeat synthesis cannot starve step two.
+   while(next===0||(next%16>0&&next%16<4)||start+(next%16)*(dt||0)<=now+.36){
     const index=Math.floor(next/16)
     if(next%16===0){
      if(s.boundary?.(index,start))return
      const planned=arrange(index,previous,s.closing)
      const data=s.commit(s,index,planned)
+     captureAware(index,data)
+     try{labBar(index,data)}catch(e){console.warn('Bar report unavailable',e)}
      previous=data.controls
      dt=stepTime(previous.Tempo)
      s.bars.set(index,{...data,start,dt})
@@ -578,7 +1005,7 @@ $('play').onclick=async()=>{
     }
     const t=start+(next%16)*dt
     if(t>=now){
-     for(const e of s.bars.get(index).events)if(e.step===next%16)sound(e,Math.max(now,t+(e.offset||0)*dt),dt)
+     for(const e of s.bars.get(index).events)if(e.step===next%16)sound(e,Math.max(now,t+(e.offset||0)*dt),dt,s.bars.get(index).gear)
     }else console.warn('Missed step',next)
     next++
     if(next%16===0)start+=16*dt
@@ -589,6 +1016,7 @@ $('play').onclick=async()=>{
    const now=ctx.currentTime
    let pos=-1
    for(const [i,b] of s.bars)if(now>=b.start)pos=i*16+Math.min(15,Math.floor((now-b.start)/b.dt))
+   try{s.labFrame?.(now,pos)}catch(e){s.labFrame=null;console.warn('Meters paused',e)}
    draw(pos)
    displayTime(now-s.origin,s.closing?'Resolving…':now-s.origin>=seconds('duration')?'Finishing phrase…':'')
    s.frame=requestAnimationFrame(paint)
