@@ -134,6 +134,16 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 #personalities details{width:100%;font-size:14px}
 #personalities summary{cursor:pointer;color:#85dfcc;padding:6px 0}
 @media(max-width:420px){.choices8{grid-template-columns:1fr;gap:6px}}
+#lab{padding-top:6px;min-width:0}
+#lab .labHead{display:flex;justify-content:space-between;align-items:center;color:#acd1c9;font-size:12px;flex-wrap:wrap;gap:6px}
+#lab button{width:auto}
+#labInfo,#decisions,#labHistory{white-space:pre-line;line-height:1.65;margin:12px 0;overflow-wrap:anywhere}
+#labInfo{color:#ffdb94}
+#fft{width:100%;background:#0c181b;border-radius:8px}
+#levels{margin:12px 0;font-variant-numeric:tabular-nums}
+#levels div:not([hidden]){display:grid;grid-template-columns:32% 1fr 4em;align-items:center;font-size:13px}
+#levels meter{width:100%}
+#levels span{text-align:right}
 </style>
 <main>
 <header><strong>∞ &nbsp; Endless Music</strong><span> AISME 03 · Conversation</span></header>
@@ -171,6 +181,19 @@ article{overflow:visible}section:last-child{position:sticky;bottom:0;background:
 <button id="repeat8">Replay seed</button><button id="new8">New seed</button></div>
 <small>Replay restarts the song with the current settings. New seed starts a fresh take.</small>
 <details><summary>Decision trace</summary><div id="trace8">Press Play to follow the band.</div></details>
+<details id="lab">
+<summary>LAB · AWARE Observatory</summary>
+<div class="labHead"><select id="scope" aria-label="Observation window"><option value="1">Micro · current bar</option><option value="32" selected>Macro · last 32 bars</option><option value="0">Session · this take</option></select><button disabled id="labSave">Export session</button></div>
+<div id="labInfo">Press Play to begin a take.</div>
+<canvas width="960" height="168" id="fft" aria-label="Live master frequency spectrum"></canvas>
+<div class="labHead"><span>30 Hz</span><span>100</span><span>400</span><span>1.6k</span><span>6k</span><span>16k</span></div>
+<div id="levels"></div>
+<small>Live RMS · dBFS. Tracks after faders, master after fades. Range uses active master samples above −60 dBFS. Sampling pauses in background tabs.</small>
+<div id="labHistory"></div>
+<small>Planned attacks before mutes. Repeat marks an identical rhythm grid to the preceding bar. Space counts steps without attacks.</small>
+<div id="decisions"></div>
+<small>Export includes the full take as one summary per bar. A new playback or song starts a fresh take.</small>
+</details>
 <details id="aware"><summary>AWARE · Performance report</summary>
 <div id="awareStats" style="white-space:pre-line;line-height:1.7;font-variant-numeric:tabular-nums">Press Play to observe the band.</div>
 <small>Last 8 planned bars, including the current bar, before mute and solo. Each bass attack counts if a kick falls within 45 ms in that bar. Repeats match an earlier grid by part, voice and sixteenth step, ignoring pitch, dynamics and microtiming.</small>
@@ -473,6 +496,103 @@ $('awareSave').onclick=()=>{
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),10000)
 }
+// LAB keeps one compact record per bar. Measurements never feed the scheduler.
+let take=[],lastGrid,labSong
+function labBar(index,data){
+ const {events}=data
+ const {locked,bass,empty}=awareReport([{events,bpm:data.controls.Tempo}])
+ const grid=events.map(e=>[e.part,e.voice,e.step].join(':')).sort().join('|')
+ take.push({bar:index+1,bpm:data.controls.Tempo,events:events.length,locked,bass,empty,
+  repeat:index>0&&grid===lastGrid,action:data.intent?.action,lead:data.intent?.lead,
+  movement:data.conductor?.movement,edited:data.conductor?.edited,
+  samples:0,min:null,max:null,peak:null,energy:{}})
+ lastGrid=grid
+ $('labSave').disabled=false
+ if($('lab').open)labSummary()
+}
+function labSummary(){
+ if(!take.length)return
+ const bars=take.slice(-Number($('scope').value))
+ const totals={events:0,locked:0,bass:0,empty:0,repeat:0,samples:0}
+ let low=Infinity,high=-Infinity
+ for(const b of bars){
+  for(const k in totals)totals[k]+=Number(b[k])
+  if(b.min!==null){low=Math.min(low,b.min);high=Math.max(high,b.max)}
+ }
+ const n=bars.length,t=totals
+ const ratio=t.bass?Math.round(t.locked*100/t.bass)+'%':'—'
+ $('labInfo').textContent=labSong+' · Bars '+bars[0].bar+'–'+bars.at(-1).bar+'\n'+
+  (t.events/n).toFixed(1)+' events/bar · '+ratio+' bass with kick · '+Math.round(100*t.empty/(16*n))+'% space\n'+
+  t.repeat+' repeated bars · RMS range '+(isFinite(low)?(high-low).toFixed(1)+' dB':'—')+' · '+t.samples+' samples'
+ $('labHistory').textContent='Recent grids   '+bars.slice(-32).map(b=>b.repeat?'↻':'·').join(' ')
+ $('decisions').textContent=bars.slice(-4).reverse().map(b=>[b.bar,b.movement,b.lead,b.action,b.edited!=null?b.edited+' edits':''].filter(Boolean).join(' · ')).join('\n')
+}
+$('scope').onchange=labSummary
+$('lab').ontoggle=labSummary
+$('labSave').onclick=()=>{
+ const report={song:labSong,source:'Committed plans and sampled mono audio',bassToleranceMs:45,
+  units:'min/max active master RMS dBFS above -60, peak sampled dBFS, energy summed mean squares divided by samples for average power',bars:take}
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}))
+ a.download='AWARE-'+labSong.split(" ").join("-")+'-session.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+function labSetup(s,master){
+ const meters=[]
+ $('levels').replaceChildren()
+ for(const [id,node] of Object.entries({master,...s.bus})){
+  const analyser=ctx.createAnalyser()
+  analyser.fftSize=id==='master'?4096:1024
+  node.connect(analyser)
+  const row=document.createElement('div')
+  const meter=document.createElement('meter'),value=document.createElement('span')
+  meter.min=-72;meter.max=0;meter.value=-72
+  row.append(id==='master'?'Master':registry[id].title,meter,value)
+  $('levels').append(row)
+  meters.push({id,node,analyser,row,meter,value,buffer:new Float32Array(analyser.fftSize)})
+ }
+ const fft=meters[0].analyser,freq=new Float32Array(fft.frequencyBinCount)
+ const g=$('fft').getContext('2d')
+ let next=0
+ s.labClose=()=>meters.forEach(m=>m.node.disconnect(m.analyser))
+ s.labFrame=(now,pos)=>{
+  if(now<next||pos<0)return
+  next=now+.1
+  const bar=take[Math.floor(pos/16)]
+  if(!bar)return
+  bar.samples++
+  const visible=$('lab').open
+  for(const {id,analyser,row,meter,value,buffer} of meters){
+   analyser.getFloatTimeDomainData(buffer)
+   let power=0,peak=0
+   for(const v of buffer){power+=v*v;peak=Math.max(peak,Math.abs(v))}
+   power/=buffer.length
+   const db=10*Math.log10(power)
+   bar.energy[id]=(bar.energy[id]||0)+power
+   if(id==='master'){
+    if(peak>0)bar.peak=Math.max(bar.peak??-Infinity,20*Math.log10(peak))
+    if(db>-60){bar.min=Math.min(bar.min??Infinity,db);bar.max=Math.max(bar.max??-Infinity,db)}
+   }
+   if(visible){
+    row.hidden=id!=='master'&&db<-72&&!audible(id)
+    meter.value=Math.max(-72,db)
+    value.textContent=db<-72?'—':db.toFixed(1)
+   }
+  }
+  if(!visible)return
+  fft.getFloatFrequencyData(freq)
+  g.clearRect(0,0,960,168)
+  g.fillStyle='#85dfcc'
+  const bin=i=>Math.floor(30*(16000/30)**(i/96)*fft.fftSize/ctx.sampleRate)
+  for(let i=0;i<96;i++){
+   let db=-90
+   for(let k=bin(i);k<Math.max(bin(i)+1,bin(i+1))&&k<freq.length;k++)db=Math.max(db,freq[k])
+   g.fillRect(i*10,168,7,-(90+db)*1.86)
+  }
+  if(bar.samples%5===1)labSummary()
+ }
+}
 function observeCommittedBar(s,index,bar){
  const mix={master:Number($('volume').value),tracks:Object.fromEntries(tracks.map(id=>[id,{
   level:Number($(id+'Level').value),audible:audible(id),muted:$(id).ariaPressed==='true',solo:solo.has(id)
@@ -558,6 +678,7 @@ function stop(message='Stopped',fade=.04,keep=false){
   tails.clear()
  }
  const old=session
+ old?.labClose?.()
  session=null
  last=-2
  clearInterval(old?.timer)
@@ -580,6 +701,11 @@ $('stop').onclick=()=>stop()
 $('play').onclick=async()=>{
  if(session)return
  awareBars=[]
+ take=[]
+ labSong=songs[songId].title
+ $('labSave').disabled=true
+ for(const id of ['labHistory','decisions','labInfo'])$(id).textContent=''
+ $('fft').width=960
  $('awareSave').disabled=true
  $('awareStats').textContent='Waiting for the first bar…'
  const s=session={active:new Set(),bars:new Map(),performance:beginPerformance(songId,readSeed()),commit:observeCommittedBar}
@@ -603,6 +729,7 @@ $('play').onclick=async()=>{
    s.bus[id].connect(s.master)
   }
   mix()
+  try{labSetup(s,entrance)}catch(e){console.warn('Meters unavailable',e)}
   const originalSound=instrument(ctx,s.bus,s.active)
   function sound(e,t,dt){
    if(e.voice!=='library')return originalSound(e,t,dt)
@@ -637,6 +764,7 @@ $('play').onclick=async()=>{
      const planned=arrange(index,previous,s.closing)
      const data=s.commit(s,index,planned)
      captureAware(index,data)
+     try{labBar(index,data)}catch(e){console.warn('Bar report unavailable',e)}
      previous=data.controls
      dt=stepTime(previous.Tempo)
      s.bars.set(index,{...data,start,dt})
@@ -655,6 +783,7 @@ $('play').onclick=async()=>{
    const now=ctx.currentTime
    let pos=-1
    for(const [i,b] of s.bars)if(now>=b.start)pos=i*16+Math.min(15,Math.floor((now-b.start)/b.dt))
+   try{s.labFrame?.(now,pos)}catch(e){s.labFrame=null;console.warn('Meters paused',e)}
    draw(pos)
    displayTime(now-s.origin,s.closing?'Resolving…':now-s.origin>=seconds('duration')?'Finishing phrase…':'')
    s.frame=requestAnimationFrame(paint)
