@@ -1,10 +1,29 @@
-# Endless Music · Seven · Signature Bands
+# Endless Music · Seven · Living Musicians
 
 [Public player](https://neurocosm.github.io/infinite-music-generator/) · [v0.5.0 release notes and checks](RELEASE.md)
 
-To try this revision locally, run `node standalone.mjs Seven-Signature-Bands.html` with Node 24 and open the generated file in Chrome. Alternatively, serve the repository with `python -m http.server 8000 --bind 127.0.0.1` and open [the player](http://127.0.0.1:8000/). Start playback with Play. The app uses the browser's Web Audio API.
+To try this revision locally, run `node standalone.mjs Seven-Living-Musicians.html` with Node 24 and open the generated file in Chrome. Alternatively, serve the repository with `python -m http.server 8000 --bind 127.0.0.1` and open [the player](http://127.0.0.1:8000/). Start playback with Play. The app uses the browser's Web Audio API.
 
 Run the automated suite with `for test in tests/*.mjs; do node "$test" || exit 1; done` in Bash. Pull requests run the checks and build a standalone review artifact. Publishing runs only from main.
+
+## Living Musicians · SHAPE Evolution
+
+In Layered mode, open **Drums**, lock **Swing**, choose **Adapt**, then press **Apply to all**. Play Pocket with the default seed. Compare the base sliders with the live values, then replay the same seed with Static applied to all.
+
+| Mode | Behavior |
+| --- | --- |
+| Static | Keeps your base SHAPE. This is the default. |
+| Evolve | Moves each participating instrument independently within a bounded range. |
+| Feature | Rotates the featured player and gives supporting parts more space. |
+| Adapt | Adds a response to recent planned attacks from parts enabled at the start of each bar. |
+
+Depth limits the movement around each slider. Speed changes how fast that movement unfolds. Locks hold **base** values. Live numbers are the settings sent to the conductor. Mood, Energy, the arrangement and instrument synthesis can still change what you hear. Return to base sets this player to Static. Apply to all copies mode, speed and depth while preserving individual locks. These choices follow the players across songs until you reload.
+
+Feature and Adapt share a spotlight. Spark rotates every four bars, Velvet every eight and Silk every twelve. A resting or muted player can yield early. A feature encourages activity without guaranteeing a solo. The SHAPE spotlight and the conductor’s melodic lead can differ.
+
+Adapt looks at up to four prior bars with at least three nonempty bars required. An average of 13 or more occupied sixteenth steps encourages restraint. Six or fewer encourages activity. Otherwise, two or more consecutive-grid matches encourage rhythmic variation. Feedback uses the planned notes and mix at bar commitment. The spectrum and level meters remain observational.
+
+The eight-bar report includes SHAPE values, roles and feedback. Session summaries record the featured part, response and planned activity after mix selection. Run `node shape.test.mjs` for SHAPE checks.
 
 ## Signature Bands · development preview
 
@@ -29,7 +48,7 @@ Choose **Pocket**, **Velvet**, **Repeat**, **3 minutes** and **Every song** unde
 
 ## AWARE · observation only
 
-AWARE measures the performance without changing the arrangement. Solo the bass during Pocket to compare the live meters with the full band's planned attacks.
+AWARE reports are passive by default. SHAPE Adapt optionally uses recent activity to guide future bars. Solo the bass during Pocket to compare the live meters with the full band's planned attacks.
 
 | Panel | What it shows | JSON export |
 | --- | --- | --- |
