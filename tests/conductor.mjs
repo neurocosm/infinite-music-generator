@@ -21,10 +21,10 @@ assert(keys(0).length>keys(100).length)
 // Run the production queue against a simulated clock with 25 ms wakes.
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
 const queue=html.slice(html.indexOf('let start=ctx.currentTime'),html.indexOf('  function paint()'))
-const make=Function('ctx','s','arrange','stepTime','sound','const session=s;let sessionStart=null;const seconds=()=>Infinity,$=()=>({value:"resolve"}),transitionAt=()=>"play";'+queue+';return queue')
+const make=Function('ctx','s','arrange','stepTime','sound','const session=s;let sessionStart=null;const captureAware=()=>{},labBar=()=>{};const seconds=()=>Infinity,$=()=>({value:"resolve"}),transitionAt=()=>"play";'+queue+';return queue')
 for(const live of [false,true]){
  const ctx={currentTime:0,state:'running'},s={bars:new Map(),commit:(_s,_i,bar)=>bar}
- let start=.15,prev,downbeats=0
+ let start=.35,prev,downbeats=0
  const queue=make(ctx,s,(i,last)=>{
   const Tempo=live?([48,120,60,104][Math.floor(i/15)%4]):72
   const controls=advance(i,last,{...neutral,Tempo})
